@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>球敘報名</title>
+<style>
+:root{--bg:#f6f7f5;--card:#fff;--tx:#1d2a22;--mu:#6b7a70;--ac:#1f7a4d;--bd:#dfe5e0;--warn:#b4531a}
+@media(prefers-color-scheme:dark){:root{--bg:#121714;--card:#1b231e;--tx:#e8efe9;--mu:#93a398;--ac:#4cc38a;--bd:#2c3a31;--warn:#f0a070}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.5 system-ui,"Noto Sans TC",sans-serif}
+main{max-width:640px;margin:auto;padding:12px}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:14px;margin:10px 0}
+h1{font-size:20px;margin:4px 0}h2{font-size:16px;margin:0 0 8px}
+.mu{color:var(--mu);font-size:14px}.warn{color:var(--warn)}
+input,select,button{font:inherit;padding:8px;border:1px solid var(--bd);border-radius:8px;background:var(--card);color:var(--tx);max-width:100%}
+button{cursor:pointer}button.p{background:var(--ac);color:#fff;border-color:var(--ac)}button:disabled{opacity:.5}
+button.s{padding:3px 8px;font-size:13px}
+.row{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0;align-items:center}.row input[type=text]{flex:1 1 110px}
+.tabs{display:flex;gap:6px}.tabs button{flex:1}.tabs .on{background:var(--ac);color:#fff}
+.bar{display:flex;gap:12px;flex-wrap:wrap;font-size:14px}.bar b{font-size:18px}
+ol{margin:0;padding-left:26px}li{padding:2px 0}.tag{font-size:12px;color:var(--mu);margin-left:4px}
+.g{border-left:4px solid var(--ac);padding-left:10px;margin:8px 0}
+.hide{display:none}
+</style>
+</head>
+<body><main>
+<div class="card"><h1 id="title">載入中…</h1><div id="info" class="mu"></div><div id="status" class="bar" style="margin-top:8px"></div></div>
+<div id="adminbox" class="card hide"></div>
+<div class="card" id="formcard"></div>
+<div class="card hide" id="mine"></div>
+<div class="tabs"><button id="t1" class="on">報名名單</button><button id="t2">分組</button></div>
+<div class="card"><div id="v1"></div><div id="v2" class="hide"></div>
+<div class="row"><button id="copy" class="s">複製名單文字</button><span id="cmsg" class="mu"></span></div></div>
+<div class="mu" style="text-align:center">資料即時更新；報名後請用同一支手機或瀏覽器管理自己的報名。</div>
+</main>
+<script type="module">
+// ====== 請填入你的 Firebase 設定（Firebase 主控台 > 專案設定 > 您的應用程式） ======
+const firebaseConfig = {
+  apiKey: "AIzaSyCwN_A7ySc01orSt6fW790baFadAsk2pLA",
+  authDomain: "golfreservation-42dea.firebaseapp.com",
+  projectId: "golfreservation-42dea",
+  storageBucket: "golfreservation-42dea.firebasestorage.app",
+  messagingSenderId: "203541426913",
+  appId: "1:203541426913:web:0246860197133adf93fda0",
+  measurementId: "G-FLYSP74W3C"
+};
+// ================================================================================
+const V="10.12.2",B=`https://www.gstatic.com/firebasejs/${V}/`;
+const {initializeApp}=await import(B+"firebase-app.js");
+const A=await import(B+"firebase-auth.js"),F=await import(B+"firebase-firestore.js");
+const app=initializeApp(firebaseConfig),auth=A.getAuth(app),db=F.getFirestore(app);
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+let cfg=null,list=[],user=null,isAdmin=false,editId=null,tab=1;
+const cfgRef=F.doc(db,"config","event"),col=F.collection(db,"signups");
+
+A.onAuthStateChanged(auth,u=>{
+  user=u;isAdmin=!!u&&u.providerData.some(p=>p.providerId==="password");render();
+  if(!u)A.signInAnonymously(auth).catch(e=>$("title").textContent="登入失敗："+e.code);
+});
+F.onSnapshot(cfgRef,s=>{cfg=s.exists()?s.data():null;render()});
+F.onSnapshot(col,s=>{list=s.docs.map(d=>({id:d.id,...d.data()}));render()});
+setInterval(()=>render(true),30000);
+
+const ms=p=>p.createdAt?.toMillis?.()??Date.now();
+const sorted=()=>[...list].sort((a,b)=>ms(a)-ms(b)||a.id.localeCompare(b.id));
+const opensMs=()=>cfg?.opensAt?.toMillis?.()??0;
+const isOpen=()=>Date.now()>=opensMs();
+function group(arr,size=4){
+  const m=new Map();
+  arr.forEach(p=>{const k=(p.code||"").trim().toLowerCase()||"\0"+p.id;if(!m.has(k))m.set(k,[]);m.get(k).push(p)});
+  const ch=[];m.forEach(a=>{for(let i=0;i<a.length;i+=size)ch.push(a.slice(i,i+size))});
+  ch.sort((a,b)=>b.length-a.length);
+  const gs=[];
+  ch.forEach(c=>{let best=null;gs.forEach(g=>{const r=size-g.length;if(r>=c.length&&(!best||r<size-best.length))best=g});best?best.push(...c):gs.push([...c])});
+  return gs;
+}
+const fmt=ts=>{const d=new Date(ts);return `${d.getMonth()+1}/${d.getDate()} ${String(d.getHours()).padStart(2,"0")}:${String(d.getMinutes()).padStart(2,"0")}`};
+const line=p=>`${esc(p.name)}<span class="tag">${esc(p.meal)}・${esc(p.gender)}${p.guest?"・來賓":""}${p.note?"・"+esc(p.note):""}${p.code?" ["+esc(p.code)+"]":""}</span>`;
+
+function render(){
+  if(!cfg){$("title").textContent=isAdmin?"尚未建立活動，請於下方設定":"活動尚未設定";$("info").textContent="";$("status").innerHTML="";}
+  else{
+    $("title").textContent=cfg.title||"球敘報名";
+    $("info").innerHTML=["date","venue","time","fee"].map(k=>cfg[k]?`${{date:"日期",venue:"球場",time:"時間",fee:"球資"}[k]}：${esc(cfg[k])}`:"").filter(Boolean).join("<br>");
+    const all=sorted(),cap=+cfg.capacity||64,w=Math.max(0,all.length-cap);
+    $("status").innerHTML=`<span>已報名 <b>${Math.min(all.length,cap)}</b>/${cap}</span><span>候補 <b>${w}</b></span><span>餐 <b>${all.slice(0,cap).filter(p=>p.meal==="餐").length}</b></span>`+(isOpen()?"":`<span class="warn">${fmt(opensMs())} 開放報名</span>`);
+  }
+  renderForm();renderMine();renderAdmin();renderLists();
+}
+function renderLists(){
+  if(!cfg){$("v1").innerHTML="";$("v2").innerHTML="";return}
+  const all=sorted(),cap=+cfg.capacity||64,ok=all.slice(0,cap),wait=all.slice(cap);
+  $("v1").innerHTML=(ok.length?`<ol>${ok.map(p=>`<li>${line(p)}${isAdmin?adm(p.id):""}</li>`).join("")}</ol>`:'<div class="mu">還沒有人報名</div>')+
+    (wait.length?`<h2 style="margin-top:12px">候補</h2><ol start="${cap+1}">${wait.map(p=>`<li>${line(p)}${isAdmin?adm(p.id):""}</li>`).join("")}</ol>`:"");
+  const gs=group(ok.sort((a,b)=>ms(a)-ms(b)));
+  $("v2").innerHTML=gs.length?gs.map((g,i)=>`<div class="g"><b>第 ${i+1} 組</b>（${g.length}）<br>${g.map(p=>line(p)).join("<br>")}</div>`).join(""):'<div class="mu">尚無分組</div>';
+  $("t1").className=tab===1?"on":"";$("t2").className=tab===2?"on":"";
+  $("v1").classList.toggle("hide",tab!==1);$("v2").classList.toggle("hide",tab!==2);
+}
+const adm=id=>` <button class="s" data-e="${id}">改</button> <button class="s" data-d="${id}">刪</button>`;
+$("t1").onclick=()=>{tab=1;renderLists()};$("t2").onclick=()=>{tab=2;renderLists()};
+
+function rowHtml(p={}){return `<div class="row r"><input type="text" placeholder="姓名" maxlength="20" value="${esc(p.name)}" class="n">
+<select class="m"><option ${p.meal==="餐"?"selected":""}>餐</option><option ${p.meal==="不餐"?"selected":""}>不餐</option></select>
+<select class="x"><option ${p.gender==="男"?"selected":""}>男</option><option ${p.gender==="女"?"selected":""}>女</option></select>
+<label><input type="checkbox" class="gu" ${p.guest?"checked":""}> 來賓</label>
+<input type="text" class="nt" placeholder="備註（素食等）" maxlength="40" value="${esc(p.note)}"></div>`}
+function renderForm(){
+  const card=$("formcard");
+  if(!cfg){card.classList.add("hide");return}card.classList.remove("hide");
+  if(card.dataset.busy)return;
+  const open=isOpen()||isAdmin;
+  if(!open){card.innerHTML=`<h2>報名</h2><div class="warn">尚未開放，${fmt(opensMs())} 起可報名。</div>`;delete card.dataset.sig;return}
+  const sig=(editId||"new")+"|"+open;
+  if(card.dataset.sig===sig)return;card.dataset.sig=sig;
+  const p=editId?list.find(x=>x.id===editId):null;
+  card.innerHTML=`<h2>${p?"修改報名":"我要報名"}</h2>
+  <div class="row"><input type="text" id="code" placeholder="同組暗號（想同組的人填一樣，可留空）" maxlength="20" value="${esc(p?.code)}"></div>
+  <div id="rows">${rowHtml(p||{})}</div>
+  <div class="row">${p?"":'<button id="add" class="s">＋ 再加一位</button>'}<button id="go" class="p">${p?"儲存修改":"送出報名"}</button>${p?'<button id="cx">取消修改</button>':""}</div><div id="fmsg" class="warn"></div>`;
+  if(!p)$("add").onclick=()=>$("rows").insertAdjacentHTML("beforeend",rowHtml());
+  if(p)$("cx").onclick=()=>{editId=null;render()};
+  $("go").onclick=submit;
+}
+async function submit(){
+  const code=$("code").value.trim(),rows=[...document.querySelectorAll("#rows .r")].map(r=>({name:r.querySelector(".n").value.trim(),meal:r.querySelector(".m").value,gender:r.querySelector(".x").value,guest:r.querySelector(".gu").checked,note:r.querySelector(".nt").value.trim(),code})).filter(r=>r.name);
+  if(!rows.length){$("fmsg").textContent="請輸入姓名";return}
+  if(!user){$("fmsg").textContent="連線中，請稍後再試";return}
+  $("go").disabled=true;$("formcard").dataset.busy=1;
+  try{
+    if(editId){await F.updateDoc(F.doc(col,editId),rows[0]);editId=null}
+    else{const b=F.writeBatch(db);rows.forEach(r=>b.set(F.doc(col),{...r,owner:user.uid,createdAt:F.serverTimestamp()}));await b.commit()}
+    delete $("formcard").dataset.busy;delete $("formcard").dataset.sig;render();
+  }catch(e){delete $("formcard").dataset.busy;$("go").disabled=false;$("fmsg").textContent=e.code==="permission-denied"?"送出失敗：尚未開放或權限不足":"送出失敗："+e.code}
+}
+function renderMine(){
+  const m=$("mine"),mine=isAdmin?[]:sorted().filter(p=>user&&p.owner===user.uid);
+  m.classList.toggle("hide",!mine.length);
+  if(mine.length)m.innerHTML=`<h2>我的報名</h2><ol>${mine.map(p=>`<li>${line(p)} <button class="s" data-e="${p.id}">改</button> <button class="s" data-d="${p.id}">取消</button></li>`).join("")}</ol>`;
+}
+document.addEventListener("click",async e=>{
+  const t=e.target;
+  if(t.dataset.e){editId=t.dataset.e;delete $("formcard").dataset.sig;render();$("formcard").scrollIntoView({behavior:"smooth"})}
+  if(t.dataset.d&&confirm("確定要取消這筆報名嗎？"))try{await F.deleteDoc(F.doc(col,t.dataset.d))}catch(x){alert("取消失敗："+x.code)}
+});
+$("copy").onclick=async()=>{
+  if(!cfg)return;const cap=+cfg.capacity||64,all=sorted();
+  const L=p=>`${p.name}/${p.meal}/${p.gender}${p.guest?"/來賓":""}${p.code?" "+p.code:""}${p.note?"（"+p.note+"）":""}`;
+  const txt=`${cfg.title||""}\n日期：${cfg.date||""}\n球場：${cfg.venue||""}\n---------------------\n`+all.slice(0,cap).map((p,i)=>`${i+1}. ${L(p)}`).join("\n")+(all.length>cap?"\n\n候補\n"+all.slice(cap).map((p,i)=>`${i+1}. ${L(p)}`).join("\n"):"")+`\n\n報名連結：${location.href.split("#")[0]}`;
+  try{await navigator.clipboard.writeText(txt);$("cmsg").textContent="已複製"}catch{prompt("請手動複製",txt)}
+};
+// ---- 管理員（網址加 #admin） ----
+function renderAdmin(){
+  const b=$("adminbox");
+  if(location.hash!=="#admin"){b.classList.add("hide");return}b.classList.remove("hide");
+  if(b.dataset.s===String(isAdmin)&&b.innerHTML)return;b.dataset.s=String(isAdmin);
+  if(!isAdmin){b.innerHTML=`<h2>管理員登入</h2><div class="row"><input id="ae" type="text" placeholder="Email"><input id="ap" type="password" placeholder="密碼"><button id="al" class="p">登入</button></div><div id="am" class="warn"></div>`;
+    $("al").onclick=()=>A.signInWithEmailAndPassword(auth,$("ae").value,$("ap").value).catch(e=>$("am").textContent="登入失敗："+e.code);return}
+  const c=cfg||{},ts=c.opensAt?.toDate?new Date(c.opensAt.toMillis()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,16):"";
+  b.innerHTML=`<h2>活動設定（管理員）</h2>${[["title","活動名稱"],["date","日期"],["venue","球場"],["time","報到／開球時間"],["fee","球資"]].map(([k,l])=>`<div class="row"><input type="text" data-k="${k}" placeholder="${l}" value="${esc(c[k])}"></div>`).join("")}
+  <div class="row"><label>開放報名時間 <input type="datetime-local" id="ao" value="${ts}"></label></div>
+  <div class="row"><label>人數上限 <input type="number" id="ac" value="${c.capacity||64}" style="width:80px"></label></div>
+  <div class="row"><button id="as" class="p">儲存設定</button><button id="ax">登出</button><span id="am" class="mu"></span></div>
+  <div class="mu">預訂名單：用上方報名表直接新增（管理員不受開放時間限制；開放前新增的人會排在最前面）。名單中可修改或刪除任何人。</div>`;
+  $("ax").onclick=()=>A.signOut(auth);
+  $("as").onclick=async()=>{const d={};b.querySelectorAll("[data-k]").forEach(i=>d[i.dataset.k]=i.value.trim());
+    d.capacity=+$("ac").value||64;d.opensAt=F.Timestamp.fromDate(new Date($("ao").value||Date.now()));
+    try{await F.setDoc(cfgRef,d);$("am").textContent="已儲存"}catch(e){$("am").textContent="失敗："+e.code}};
+}
+addEventListener("hashchange",()=>{$("adminbox").innerHTML="";render()});
+</script>
+</body>
+</html>
