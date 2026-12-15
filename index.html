@@ -5,68 +5,244 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>球敘報名</title>
 <style>
-:root{--bg:#f6f7f5;--card:#fff;--tx:#1d2a22;--mu:#6b7a70;--ac:#1f7a4d;--bd:#dfe5e0;--warn:#b4531a}
-@media(prefers-color-scheme:dark){:root{--bg:#121714;--card:#1b231e;--tx:#e8efe9;--mu:#93a398;--ac:#4cc38a;--bd:#2c3a31;--warn:#f0a070}}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.5 system-ui,"Noto Sans TC",sans-serif}
-main{max-width:640px;margin:auto;padding:12px}
+:root{--bg:#f6f7f5;--card:#fff;--sub:#f0f3f1;--tx:#1d2a22;--mu:#6b7a70;--ac:#1f7a4d;--bd:#dfe5e0;--warn:#b4531a;--err:#c92a2a;--errbg:#fff5f5;--okbg:#eef8f2}
+@media(prefers-color-scheme:dark){:root{--bg:#121714;--card:#1b231e;--sub:#242f28;--tx:#e8efe9;--mu:#93a398;--ac:#4cc38a;--bd:#2c3a31;--warn:#f0a070;--err:#ff8787;--errbg:#2b1a1a;--okbg:#182b21}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.5 system-ui,"Noto Sans TC",sans-serif}
+main{max-width:720px;margin:auto;padding:12px}
 .card{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:14px;margin:10px 0}
-h1{font-size:20px;margin:4px 0}h2{font-size:16px;margin:0 0 8px}
-.mu{color:var(--mu);font-size:14px}.warn{color:var(--warn)}
-input,select,button{font:inherit;padding:8px;border:1px solid var(--bd);border-radius:8px;background:var(--card);color:var(--tx);max-width:100%}
-button{cursor:pointer}button.p{background:var(--ac);color:#fff;border-color:var(--ac)}button:disabled{opacity:.5}
-button.s{padding:3px 8px;font-size:13px}
-.row{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0;align-items:center}.row input[type=text]{flex:1 1 110px}
-.tabs{display:flex;gap:6px}.tabs button{flex:1}.tabs .on{background:var(--ac);color:#fff}
-.bar{display:flex;gap:12px;flex-wrap:wrap;font-size:14px}.bar b{font-size:18px}
-ol{margin:0;padding-left:26px}li{padding:2px 0}.tag{font-size:12px;color:var(--mu);margin-left:4px}
-.g{border-left:4px solid var(--ac);padding-left:10px;margin:8px 0}
+h1{font-size:20px;margin:4px 0}h2{font-size:16px;margin:0 0 8px}h3{font-size:15px;margin:8px 0 4px}
+.mu{color:var(--mu);font-size:13px}.warn{color:var(--warn);font-size:14px}.err{color:var(--err);font-size:13px}
+.notice{background:var(--errbg);border:1px solid var(--err);color:var(--err);padding:10px 12px;border-radius:8px;font-size:14px;margin:8px 0;font-weight:500}
+.keybox{background:var(--okbg);border:1px solid var(--ac);padding:12px;border-radius:10px;margin:10px 0}
+input,select,button{font:inherit;padding:7px 9px;border:1px solid var(--bd);border-radius:8px;background:var(--card);color:var(--tx);max-width:100%}
+button{cursor:pointer}button.p{background:var(--ac);color:#fff;border-color:var(--ac);font-weight:500}button:disabled{opacity:.5;cursor:not-allowed}
+button.s{padding:4px 9px;font-size:13px}button.d{color:var(--err);border-color:var(--err)}
+.row{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0;align-items:center}
+.pcard{background:var(--sub);border:1px solid var(--bd);border-radius:10px;padding:10px;margin:8px 0}
+.pcard.dup{border-color:var(--err);background:var(--errbg)}
+.tabs{display:flex;gap:6px;margin:10px 0}.tabs button{flex:1}.tabs .on{background:var(--ac);color:#fff;border-color:var(--ac)}
+.bar{display:flex;gap:14px;flex-wrap:wrap;font-size:14px}.bar b{font-size:18px}
+ol{margin:0;padding-left:24px}li{padding:3px 0}.tag{font-size:12px;color:var(--mu);margin-left:4px}
+.g{border-left:4px solid var(--ac);padding:6px 10px;margin:8px 0;background:var(--sub);border-radius:0 8px 8px 0}
+.tbl{width:100%;border-collapse:collapse;font-size:13px;margin-top:6px}
+.tbl th,.tbl td{border-bottom:1px solid var(--bd);padding:7px 6px;text-align:left;vertical-align:top}
+.tbl th{color:var(--mu);font-weight:600}
+.calbtn{display:inline-block;padding:3px 8px;font-size:12px;border:1px solid var(--bd);border-radius:6px;text-decoration:none;color:var(--tx);background:var(--card);margin-right:4px;margin-top:4px;cursor:pointer}
+.calbtn:hover{border-color:var(--ac);color:var(--ac)}
+.badge{display:inline-block;padding:2px 7px;border-radius:99px;font-size:12px;background:var(--sub);border:1px solid var(--bd)}
 .hide{display:none}
 </style>
 </head>
 <body><main>
-<div class="card"><h1 id="title">載入中…</h1><div id="info" class="mu"></div><div id="status" class="bar" style="margin-top:8px"></div></div>
+
+<!-- 首頁 -->
+<div id="home">
+  <div class="card">
+    <h1>高爾夫球社・球敘報名系統</h1>
+    <div class="mu">選擇場次進行線上報名，或將年度賽程一鍵加入行事曆</div>
+  </div>
+  <div id="evlist"></div>
+  <div class="card" id="yrsched"></div>
+</div>
+
+<!-- 單場球敘頁面 -->
+<div id="evw" class="hide">
+  <a href="#" class="mu">← 返回所有球敘</a>
+  <div class="card">
+    <h1 id="title"></h1>
+    <div id="info" class="mu"></div>
+    <div id="evcal" style="margin-top:6px"></div>
+    <div id="status" class="bar" style="margin-top:10px"></div>
+  </div>
+
+  <!-- 金鑰產生提示區 -->
+  <div id="keyalert" class="keybox hide"></div>
+
+  <!-- 報名表單區 -->
+  <div class="card" id="formcard"></div>
+
+  <!-- 本機已報名 / 金鑰查詢修改區 -->
+  <div class="card" id="minebox"></div>
+
+  <!-- 名單與分組切換 -->
+  <div class="tabs">
+    <button id="t1" class="on">報名名單</button>
+    <button id="t2">分組名單</button>
+  </div>
+  <div class="card">
+    <div id="v1"></div>
+    <div id="v2" class="hide"></div>
+    <div class="row" style="margin-top:10px">
+      <button id="copy" class="s">複製名單文字</button>
+      <span id="cmsg" class="mu"></span>
+    </div>
+  </div>
+</div>
+
+<!-- 幹部管理後台（僅輸入秘密路徑時顯示） -->
 <div id="adminbox" class="card hide"></div>
-<div class="card" id="formcard"></div>
-<div class="card hide" id="mine"></div>
-<div class="tabs"><button id="t1" class="on">報名名單</button><button id="t2">分組</button></div>
-<div class="card"><div id="v1"></div><div id="v2" class="hide"></div>
-<div class="row"><button id="copy" class="s">複製名單文字</button><span id="cmsg" class="mu"></span></div></div>
-<div class="mu" style="text-align:center">資料即時更新；報名後請用同一支手機或瀏覽器管理自己的報名。</div>
+
+<div class="mu" style="text-align:center;margin:16px 0">資料即時同步；報名後請務必保存個人金鑰以便日後修改。</div>
 </main>
+
 <script type="module">
-// ====== 請填入你的 Firebase 設定（Firebase 主控台 > 專案設定 > 您的應用程式） ======
+// ====== 設定區（可依需求修改） ======
+const ADMIN_HASH = "#mtk-staff";          // 幹部後台秘密網址路徑
+const ADMIN_EMAIL = "staff@mtkgolf.local"; // 專用幹部共用帳號（需與 Firebase Auth 及 rules 一致）
 const firebaseConfig = {
   apiKey: "AIzaSyCwN_A7ySc01orSt6fW790baFadAsk2pLA",
   authDomain: "golfreservation-42dea.firebaseapp.com",
   projectId: "golfreservation-42dea",
   storageBucket: "golfreservation-42dea.firebasestorage.app",
   messagingSenderId: "203541426913",
-  appId: "1:203541426913:web:0246860197133adf93fda0",
-  measurementId: "G-FLYSP74W3C"
+  appId: "1:203541426913:web:0246860197133adf93fda0"
 };
-// ================================================================================
+
 const V="10.12.2",B=`https://www.gstatic.com/firebasejs/${V}/`;
 const {initializeApp}=await import(B+"firebase-app.js");
 const A=await import(B+"firebase-auth.js"),F=await import(B+"firebase-firestore.js");
 const app=initializeApp(firebaseConfig),auth=A.getAuth(app),db=F.getFirestore(app);
+
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-let cfg=null,list=[],user=null,isAdmin=false,editId=null,tab=1;
-const cfgRef=F.doc(db,"config","event"),col=F.collection(db,"signups");
+const wd="日一二三四五六";
+const curYear=new Date().getFullYear();
 
-A.onAuthStateChanged(auth,u=>{
-  user=u;isAdmin=!!u&&u.providerData.some(p=>p.providerId==="password");render();
-  if(!u)A.signInAnonymously(auth).catch(e=>$("title").textContent="登入失敗："+e.code);
-});
-F.onSnapshot(cfgRef,s=>{cfg=s.exists()?s.data():null;render()});
-F.onSnapshot(col,s=>{list=s.docs.map(d=>({id:d.id,...d.data()}));render()});
-setInterval(()=>render(true),30000);
+let events=[],members=[],evId=null,list=[],user=null,isAdmin=false;
+let editId=null,verifiedIds=new Set(),tab=1,adminTab="event",statsMode="year",selMember=null;
+let unsub=null,cfg=null,draftGroups=null;
 
+const evCol=F.collection(db,"events");
+const memCol=F.collection(db,"members");
+const sCol=(id=evId)=>F.collection(db,"events",id,"signups");
+
+// ====== 工具函式 ======
+async function sha256(str){
+  const buf=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(str));
+  return [...new Uint8Array(buf)].map(b=>b.toString(16).padStart(2,"0")).join("");
+}
+const normKey=(name,k)=>`${name.trim()}::${k.trim().toUpperCase()}`;
+const genKey=()=>{
+  const ch="23456789ABCDEFGHJKLMNPQRSTUVWXYZ";
+  return Array.from({length:4},()=>ch[Math.floor(Math.random()*ch.length)]).join("");
+};
 const ms=p=>p.createdAt?.toMillis?.()??Date.now();
-const sorted=()=>[...list].sort((a,b)=>ms(a)-ms(b)||a.id.localeCompare(b.id));
-const opensMs=()=>cfg?.opensAt?.toMillis?.()??0;
-const isOpen=()=>Date.now()>=opensMs();
-function group(arr,size=4){
+const sorted=(arr=list)=>[...arr].sort((a,b)=>ms(a)-ms(b)||a.id.localeCompare(b.id));
+const tm=(c,k)=>c?.[k]?.toMillis?.()??0;
+const isClosed=c=>!!(tm(c,"closesAt")&&Date.now()>=tm(c,"closesAt"));
+const isOpen=c=>Date.now()>=tm(c,"opensAt")&&!isClosed(c);
+const fmt=ts=>{if(!ts)return"";const d=new Date(ts);return `${d.getMonth()+1}/${d.getDate()} ${String(d.getHours()).padStart(2,"0")}:${String(d.getMinutes()).padStart(2,"0")}`};
+const tl=m=>m?new Date(m-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,16):"";
+const state=c=>{
+  const n=Date.now();
+  if(tm(c,"dateTs")&&tm(c,"dateTs")+864e5<n)return["已結束",0];
+  if(n<tm(c,"opensAt"))return[fmt(tm(c,"opensAt"))+" 開放報名",1];
+  if(isClosed(c))return["報名已截止",0];
+  return["報名中",2];
+};
+const getMember=name=>members.find(m=>m.name.trim()===name.trim())||null;
+const getHcp=(p)=>{
+  if(p.handicap!==undefined&&p.handicap!==null&&p.handicap!=="")return Number(p.handicap);
+  const m=getMember(p.name);
+  return m&&m.handicap!==undefined&&m.handicap!==null?Number(m.handicap):null;
+};
+
+// ====== 行事曆產生器（Google Calendar & Outlook .ics） ======
+function parseEventRange(c){
+  const base=tm(c,"dateTs")||Date.now();
+  const d=new Date(base);
+  const m=String(c.time||"").match(/(\d{1,2}):(\d{2})/);
+  const hh=m?+m[1]:7,mm=m?+m[2]:0;
+  const start=new Date(d.getFullYear(),d.getMonth(),d.getDate(),hh,mm,0);
+  const end=new Date(start.getTime()+5*3600*1000);
+  const toUtc=dt=>dt.toISOString().replace(/[-:]/g,"").replace(/\.\d{3}/,"");
+  return{start,end,startUtc:toUtc(start),endUtc:toUtc(end)};
+}
+function gcalUrl(c){
+  const{startUtc,endUtc}=parseEventRange(c);
+  const url=`${location.href.split("#")[0]}#e/${c.id}`;
+  const details=`時間：${c.time||""}\n球資：${c.fee||""}\n報名網址：${url}`;
+  return `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent(c.title||"高爾夫球敘")}&dates=${startUtc}/${endUtc}&location=${encodeURIComponent(c.venue||"")}&details=${encodeURIComponent(details)}`;
+}
+window.dlIcs=id=>{
+  const c=events.find(e=>e.id===id);if(!c)return;
+  const{startUtc,endUtc}=parseEventRange(c);
+  const url=`${location.href.split("#")[0]}#e/${c.id}`;
+  const desc=`時間：${c.time||""}\\n球資：${c.fee||""}\\n報名網址：${url}`;
+  const ics=[
+    "BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//MTK Golf Club//Signup//ZH",
+    "BEGIN:VEVENT",
+    `UID:${c.id}@mtkgolf`,
+    `DTSTAMP:${new Date().toISOString().replace(/[-:]/g,"").replace(/\.\d{3}/,"")}`,
+    `DTSTART:${startUtc}`,
+    `DTEND:${endUtc}`,
+    `SUMMARY:${(c.title||"高爾夫球敘").replace(/,/g,"\\,")}`,
+    `LOCATION:${(c.venue||"").replace(/,/g,"\\,")}`,
+    `DESCRIPTION:${desc}`,
+    "END:VEVENT","END:VCALENDAR"
+  ].join("\r\n");
+  const blob=new Blob([ics],{type:"text/calendar;charset=utf-8"});
+  const a=document.createElement("a");
+  a.href=URL.createObjectURL(blob);
+  a.download=`${c.title||"golf-event"}.ics`;
+  a.click();
+};
+const calButtonsHtml=c=>`<a class="calbtn" href="${gcalUrl(c)}" target="_blank" rel="noopener">+ Google 日曆</a><button type="button" class="calbtn" onclick="dlIcs('${c.id}')">+ Outlook / 行事曆 (.ics)</button>`;
+
+// ====== 認證與即時監聽 ======
+A.onAuthStateChanged(auth,u=>{
+  user=u;
+  isAdmin=!!u&&u.providerData.some(p=>p.providerId==="password");
+  render();
+  if(!u)A.signInAnonymously(auth).catch(e=>alert("連線失敗："+e.code));
+});
+F.onSnapshot(evCol,s=>{events=s.docs.map(d=>({id:d.id,...d.data()}));render()});
+F.onSnapshot(memCol,s=>{members=s.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>a.name.localeCompare(b.name,"zh-Hant"));render()});
+
+function route(){
+  const m=location.hash.match(/^#e\/(.+)$/),id=m?m[1]:null;
+  if(id!==evId){
+    evId=id;list=[];editId=null;draftGroups=null;
+    if(unsub){unsub();unsub=null}
+    $("formcard").dataset.sig="";delete $("formcard").dataset.busy;
+    $("keyalert").classList.add("hide");
+    if(id)unsub=F.onSnapshot(sCol(),s=>{list=s.docs.map(d=>({id:d.id,...d.data()}));render()});
+  }
+  $("adminbox").dataset.k="";
+  render();
+}
+addEventListener("hashchange",route);
+setInterval(render,30000);
+
+// ====== 智慧排組演算法（同組暗號優先 -> 避免今年重複同組 -> 差點相近） ======
+async function getYearPairCounts(excludeEvId=null){
+  const counts=new Map();
+  const addPair=(a,b)=>{
+    if(!a||!b||a===b)return;
+    const k=[a.trim(),b.trim()].sort().join("||");
+    counts.set(k,(counts.get(k)||0)+1);
+  };
+  const yrEvents=events.filter(e=>e.id!==excludeEvId&&tm(e,"dateTs")&&new Date(tm(e,"dateTs")).getFullYear()===curYear);
+  for(const ev of yrEvents){
+    const snap=await F.getDocs(sCol(ev.id));
+    const evList=sorted(snap.docs.map(d=>({id:d.id,...d.data()})));
+    const cap=+ev.capacity||64;
+    let gs=[];
+    if(Array.isArray(ev.finalGroups)&&ev.finalGroups.length){
+      const byId=new Map(evList.map(p=>[p.id,p]));
+      gs=ev.finalGroups.map(g=>g.memberIds.map(id=>byId.get(id)).filter(Boolean));
+    }else{
+      gs=basicGroup(evList.slice(0,cap));
+    }
+    gs.forEach(g=>{
+      for(let i=0;i<g.length;i++)for(let j=i+1;j<g.length;j++)addPair(g[i].name,g[j].name);
+    });
+  }
+  return counts;
+}
+
+function basicGroup(arr,size=4){
   const m=new Map();
   arr.forEach(p=>{const k=(p.code||"").trim().toLowerCase()||"\0"+p.id;if(!m.has(k))m.set(k,[]);m.get(k).push(p)});
   const ch=[];m.forEach(a=>{for(let i=0;i<a.length;i+=size)ch.push(a.slice(i,i+size))});
@@ -75,100 +251,729 @@ function group(arr,size=4){
   ch.forEach(c=>{let best=null;gs.forEach(g=>{const r=size-g.length;if(r>=c.length&&(!best||r<size-best.length))best=g});best?best.push(...c):gs.push([...c])});
   return gs;
 }
-const fmt=ts=>{const d=new Date(ts);return `${d.getMonth()+1}/${d.getDate()} ${String(d.getHours()).padStart(2,"0")}:${String(d.getMinutes()).padStart(2,"0")}`};
-const line=p=>`${esc(p.name)}<span class="tag">${esc(p.meal)}・${esc(p.gender)}${p.guest?"・來賓":""}${p.note?"・"+esc(p.note):""}${p.code?" ["+esc(p.code)+"]":""}</span>`;
 
-function render(){
-  if(!cfg){$("title").textContent=isAdmin?"尚未建立活動，請於下方設定":"活動尚未設定";$("info").textContent="";$("status").innerHTML="";}
-  else{
-    $("title").textContent=cfg.title||"球敘報名";
-    $("info").innerHTML=["date","venue","time","fee"].map(k=>cfg[k]?`${{date:"日期",venue:"球場",time:"時間",fee:"球資"}[k]}：${esc(cfg[k])}`:"").filter(Boolean).join("<br>");
-    const all=sorted(),cap=+cfg.capacity||64,w=Math.max(0,all.length-cap);
-    $("status").innerHTML=`<span>已報名 <b>${Math.min(all.length,cap)}</b>/${cap}</span><span>候補 <b>${w}</b></span><span>餐 <b>${all.slice(0,cap).filter(p=>p.meal==="餐").length}</b></span>`+(isOpen()?"":`<span class="warn">${fmt(opensMs())} 開放報名</span>`);
-  }
-  renderForm();renderMine();renderAdmin();renderLists();
+function smartGroup(arr,pairCounts,size=4){
+  // 1. 先將有填同組暗號的人成組
+  const codedMap=new Map(),singles=[];
+  arr.forEach(p=>{
+    const c=(p.code||"").trim().toLowerCase();
+    if(c){if(!codedMap.has(c))codedMap.set(c,[]);codedMap.get(c).push(p)}
+    else singles.push(p);
+  });
+  const gs=[];
+  codedMap.forEach(a=>{for(let i=0;i<a.length;i+=size)gs.push(a.slice(i,i+size))});
+
+  // 2. 依差點排序未指定同組者，減少差點落差
+  singles.sort((a,b)=>{
+    const ha=getHcp(a),hb=getHcp(b);
+    if(ha===null&&hb===null)return 0;
+    if(ha===null)return 1;
+    if(hb===null)return -1;
+    return ha-hb;
+  });
+
+  const pairPenalty=(p1,p2)=>{
+    const k=[p1.name.trim(),p2.name.trim()].sort().join("||");
+    return (pairCounts.get(k)||0)*1000;
+  };
+  const hcpPenalty=(p,g)=>{
+    const hp=getHcp(p);if(hp===null)return 0;
+    const hs=g.map(getHcp).filter(x=>x!==null);
+    if(!hs.length)return 0;
+    const avg=hs.reduce((a,b)=>a+b,0)/hs.length;
+    return Math.abs(hp-avg);
+  };
+
+  // 3. 逐一將未指定同組者放入「同組次數最少＋差點最接近」且未滿 4 人的組別
+  singles.forEach(p=>{
+    let bestIdx=-1,bestScore=Infinity;
+    gs.forEach((g,idx)=>{
+      if(g.length>=size)return;
+      let score=hcpPenalty(p,g);
+      g.forEach(m=>{score+=pairPenalty(p,m)});
+      if(score<bestScore){bestScore=score;bestIdx=idx}
+    });
+    if(bestIdx>=0)gs[bestIdx].push(p);
+    else gs.push([p]);
+  });
+  return gs;
 }
+
+function resolveGroups(okList){
+  if(Array.isArray(cfg?.finalGroups)&&cfg.finalGroups.length){
+    const byId=new Map(okList.map(p=>[p.id,p]));
+    const used=new Set();
+    const gs=cfg.finalGroups.map(g=>{
+      const members=g.memberIds.map(id=>{const p=byId.get(id);if(p)used.add(id);return p}).filter(Boolean);
+      return members;
+    }).filter(g=>g.length);
+    // 若有新增正取尚未放入鎖定分組，自動附在最後
+    const rem=okList.filter(p=>!used.has(p.id));
+    if(rem.length)gs.push(...basicGroup(rem));
+    return{gs,locked:true};
+  }
+  return{gs:basicGroup([...okList]),locked:false};
+}
+
+// ====== 畫面渲染 ======
+function render(){
+  cfg=events.find(e=>e.id===evId)||null;
+  $("home").classList.toggle("hide",!!evId);
+  $("evw").classList.toggle("hide",!evId);
+  if(!evId)renderHome();else renderEvent();
+  renderAdmin();
+}
+
+function renderHome(){
+  const up=events.filter(e=>state(e)[1]>0).sort((a,b)=>tm(a,"dateTs")-tm(b,"dateTs"));
+  $("evlist").innerHTML=up.map(e=>{
+    const[st,k]=state(e);
+    return `<div class="card">
+      <a href="#e/${e.id}" style="text-decoration:none;color:inherit;display:block">
+        <b>${esc(e.title)}</b>
+        <div class="mu">${esc(e.date)}${e.venue?"・"+esc(e.venue):""}${e.time?"・"+esc(e.time):""}</div>
+        <div class="${k===2?"":"warn"}" style="font-size:14px;margin-top:2px">${st}${k===2?"，點此進入報名 →":""}</div>
+      </a>
+      <div style="margin-top:6px">${calButtonsHtml(e)}</div>
+    </div>`;
+  }).join("")||'<div class="card mu">目前沒有開放或即將開放的球敘</div>';
+
+  // 今年度所有已安排場次總覽
+  const yrAll=events.filter(e=>tm(e,"dateTs")&&new Date(tm(e,"dateTs")).getFullYear()===curYear)
+    .sort((a,b)=>tm(a,"dateTs")-tm(b,"dateTs"));
+  $("yrsched").innerHTML=`<h2>${curYear} 年度球敘賽程總覽</h2>`+(yrAll.length?
+    `<div style="overflow-x:auto"><table class="tbl">
+      <thead><tr><th>日期</th><th>場次與球場</th><th>報名狀態</th><th>行事曆</th></tr></thead>
+      <tbody>${yrAll.map(e=>{
+        const[st,k]=state(e);
+        return `<tr>
+          <td style="white-space:nowrap">${esc(e.date)}<div class="mu">${esc(e.time||"")}</div></td>
+          <td><a href="#e/${e.id}" style="font-weight:600;color:var(--tx)">${esc(e.title)}</a><div class="mu">${esc(e.venue||"")}</div></td>
+          <td><span class="badge ${k===2?"":"warn"}">${st}</span>${e.closesAt?`<div class="mu">截止：${fmt(tm(e,"closesAt"))}</div>`:""}</td>
+          <td>${calButtonsHtml(e)}</td>
+        </tr>`;
+      }).join("")}</tbody>
+    </table></div>`
+    :'<div class="mu">尚無本年度賽程資料</div>');
+}
+
+const line=p=>{
+  const h=getHcp(p);
+  return `${esc(p.name)}<span class="tag">${esc(p.meal)}・${esc(p.gender)}${h!==null?"・差點"+h:""}${p.guest?"・來賓":""}${p.note?"・"+esc(p.note):""}${p.code?" ["+esc(p.code)+"]":""}</span>`;
+};
+const admBtns=id=>` <button class="s" data-e="${id}">改</button> <button class="s d" data-d="${id}">刪</button>`;
+
+function renderEvent(){
+  if(!cfg){$("title").textContent="找不到這場球敘";$("info").textContent="";$("evcal").innerHTML="";$("status").innerHTML="";$("formcard").classList.add("hide");return}
+  $("title").textContent=cfg.title||"球敘報名";
+  const infoLines=["date","venue","time","fee"].map(k=>cfg[k]?`${{date:"日期",venue:"球場",time:"時間",fee:"球資"}[k]}：${esc(cfg[k])}`:"").filter(Boolean);
+  if(cfg.closesAt)infoLines.push(`報名截止：${fmt(tm(cfg,"closesAt"))}`);
+  $("info").innerHTML=infoLines.join("<br>");
+  $("evcal").innerHTML=calButtonsHtml(cfg);
+
+  const all=sorted(),cap=+cfg.capacity||64,w=Math.max(0,all.length-cap),st=state(cfg);
+  $("status").innerHTML=`<span>正取 <b>${Math.min(all.length,cap)}</b>/${cap}</span><span>候補 <b>${w}</b></span><span>用餐 <b>${all.slice(0,cap).filter(p=>p.meal==="餐").length}</b></span>`+(st[1]===2?"":`<span class="warn">${st[0]}</span>`);
+
+  renderForm();
+  renderMineBox();
+  renderLists();
+}
+
 function renderLists(){
-  if(!cfg){$("v1").innerHTML="";$("v2").innerHTML="";return}
   const all=sorted(),cap=+cfg.capacity||64,ok=all.slice(0,cap),wait=all.slice(cap);
-  $("v1").innerHTML=(ok.length?`<ol>${ok.map(p=>`<li>${line(p)}${isAdmin?adm(p.id):""}</li>`).join("")}</ol>`:'<div class="mu">還沒有人報名</div>')+
-    (wait.length?`<h2 style="margin-top:12px">候補</h2><ol start="${cap+1}">${wait.map(p=>`<li>${line(p)}${isAdmin?adm(p.id):""}</li>`).join("")}</ol>`:"");
-  const gs=group(ok.sort((a,b)=>ms(a)-ms(b)));
-  $("v2").innerHTML=gs.length?gs.map((g,i)=>`<div class="g"><b>第 ${i+1} 組</b>（${g.length}）<br>${g.map(p=>line(p)).join("<br>")}</div>`).join(""):'<div class="mu">尚無分組</div>';
+  const canSelfEdit=id=>isAdmin||(!isClosed(cfg)&&((user&&list.find(x=>x.id===id)?.owner===user.uid)||verifiedIds.has(id)));
+
+  $("v1").innerHTML=(ok.length?`<ol>${ok.map(p=>`<li>${line(p)}${canSelfEdit(p.id)?admBtns(p.id):""}</li>`).join("")}</ol>`:'<div class="mu">還沒有人報名</div>')+
+    (wait.length?`<h3 style="margin-top:12px">候補名單</h3><ol start="${cap+1}">${wait.map(p=>`<li>${line(p)}${canSelfEdit(p.id)?admBtns(p.id):""}</li>`).join("")}</ol>`:"");
+
+  const{gs,locked}=resolveGroups(ok);
+  $("v2").innerHTML=(locked?'<div class="mu" style="margin-bottom:6px">★ 幹部已鎖定最終分組</div>':'')+
+    (gs.length?gs.map((g,i)=>`<div class="g"><b>第 ${i+1} 組</b>（${g.length} 人）<br>${g.map(p=>line(p)).join("<br>")}</div>`).join(""):'<div class="mu">尚無分組</div>');
+
   $("t1").className=tab===1?"on":"";$("t2").className=tab===2?"on":"";
   $("v1").classList.toggle("hide",tab!==1);$("v2").classList.toggle("hide",tab!==2);
 }
-const adm=id=>` <button class="s" data-e="${id}">改</button> <button class="s" data-d="${id}">刪</button>`;
-$("t1").onclick=()=>{tab=1;renderLists()};$("t2").onclick=()=>{tab=2;renderLists()};
+$("t1").onclick=()=>{tab=1;if(cfg)renderLists()};
+$("t2").onclick=()=>{tab=2;if(cfg)renderLists()};
 
-function rowHtml(p={}){return `<div class="row r"><input type="text" placeholder="姓名" maxlength="20" value="${esc(p.name)}" class="n">
-<select class="m"><option ${p.meal==="餐"?"selected":""}>餐</option><option ${p.meal==="不餐"?"selected":""}>不餐</option></select>
-<select class="x"><option ${p.gender==="男"?"selected":""}>男</option><option ${p.gender==="女"?"selected":""}>女</option></select>
-<label><input type="checkbox" class="gu" ${p.guest?"checked":""}> 來賓</label>
-<input type="text" class="nt" placeholder="備註（素食等）" maxlength="40" value="${esc(p.note)}"></div>`}
+// ====== 報名表單（支援多筆獨立/同組選擇、差點帶入、自訂或自動金鑰、前次資料帶入） ======
+function personCardHtml(idx,p={},isEdit=false){
+  const isFirst=idx===0;
+  return `<div class="pcard r" data-idx="${idx}">
+    <div class="row" style="justify-content:space-between">
+      <b>${isEdit?"修改資料":`第 ${idx+1} 位報名者`}</b>
+      ${!isFirst&&!isEdit?`<button type="button" class="s d rm-row">移除</button>`:""}
+    </div>
+    <div class="row">
+      <input type="text" class="n" placeholder="姓名（必填）" maxlength="20" value="${esc(p.name)}" style="flex:1 1 120px">
+      <input type="number" step="0.1" class="hcp" placeholder="差點（自動帶入或選填）" value="${p.handicap??""}" style="width:155px">
+    </div>
+    <div class="row">
+      <select class="m"><option ${p.meal==="餐"?"selected":""}>餐</option><option ${p.meal==="不餐"?"selected":""}>不餐</option></select>
+      <select class="x"><option ${p.gender==="男"?"selected":""}>男</option><option ${p.gender==="女"?"selected":""}>女</option></select>
+      <label><input type="checkbox" class="gu" ${p.guest?"checked":""}> 來賓</label>
+      <input type="text" class="nt" placeholder="備註（素食等）" maxlength="40" value="${esc(p.note)}" style="flex:1 1 130px">
+    </div>
+    <div class="row">
+      ${!isFirst&&!isEdit?`<label><input type="checkbox" class="sameg" checked> 與第一位同組</label>`:""}
+      <input type="text" class="cd" placeholder="${isFirst||isEdit?"同組暗號（想同組填一樣，可留空）":"若不同組可填其他暗號或留空"}" maxlength="20" value="${esc(p.code)}" style="flex:1 1 180px" ${!isFirst&&!isEdit?"disabled":""}>
+    </div>
+    ${!isEdit?`<div class="row">
+      <input type="text" class="ukey" placeholder="自訂修改金鑰（選填，留空則由系統自動產生）" maxlength="12" style="flex:1 1 220px">
+    </div>`:""}
+    <div class="err rerr"></div>
+  </div>`;
+}
+
+function bindRowEvents(container){
+  container.querySelectorAll(".r").forEach((r,idx)=>{
+    const nameIn=r.querySelector(".n"),hcpIn=r.querySelector(".hcp");
+    nameIn.onblur=()=>{
+      if(hcpIn.value===""&&nameIn.value.trim()){
+        const m=getMember(nameIn.value.trim());
+        if(m&&m.handicap!==undefined&&m.handicap!==null)hcpIn.value=m.handicap;
+      }
+    };
+    const sameChk=r.querySelector(".sameg"),cdIn=r.querySelector(".cd");
+    if(sameChk){
+      sameChk.onchange=()=>{
+        cdIn.disabled=sameChk.checked;
+        if(sameChk.checked)cdIn.value="";
+      };
+    }
+    const rmBtn=r.querySelector(".rm-row");
+    if(rmBtn)rmBtn.onclick=()=>{r.remove();renumberRows()};
+  });
+}
+function renumberRows(){
+  document.querySelectorAll("#rows .r").forEach((r,i)=>{
+    const b=r.querySelector("b");if(b)b.textContent=`第 ${i+1} 位報名者`;
+  });
+}
+
 function renderForm(){
-  const card=$("formcard");
-  if(!cfg){card.classList.add("hide");return}card.classList.remove("hide");
+  const card=$("formcard");card.classList.remove("hide");
   if(card.dataset.busy)return;
-  const open=isOpen()||isAdmin;
-  if(!open){card.innerHTML=`<h2>報名</h2><div class="warn">尚未開放，${fmt(opensMs())} 起可報名。</div>`;delete card.dataset.sig;return}
-  const sig=(editId||"new")+"|"+open;
-  if(card.dataset.sig===sig)return;card.dataset.sig=sig;
+  const closed=isClosed(cfg);
+  const open=isOpen(cfg)||isAdmin;
+
+  if(!open){
+    const st=state(cfg)[0];
+    card.innerHTML=`<h2>報名狀態</h2>
+      ${closed?`<div class="notice">截止時間過後若要修改或退出，必須通知社團幹部修改，無法自行更新</div>`:`<div class="warn">尚未開放，${st}</div>`}`;
+    card.dataset.sig="";
+    return;
+  }
+
+  const sig=evId+"|"+(editId||"new")+"|open";
+  if(card.dataset.sig===sig)return;
+  card.dataset.sig=sig;
+
   const p=editId?list.find(x=>x.id===editId):null;
-  card.innerHTML=`<h2>${p?"修改報名":"我要報名"}</h2>
-  <div class="row"><input type="text" id="code" placeholder="同組暗號（想同組的人填一樣，可留空）" maxlength="20" value="${esc(p?.code)}"></div>
-  <div id="rows">${rowHtml(p||{})}</div>
-  <div class="row">${p?"":'<button id="add" class="s">＋ 再加一位</button>'}<button id="go" class="p">${p?"儲存修改":"送出報名"}</button>${p?'<button id="cx">取消修改</button>':""}</div><div id="fmsg" class="warn"></div>`;
-  if(!p)$("add").onclick=()=>$("rows").insertAdjacentHTML("beforeend",rowHtml());
+  card.innerHTML=`<h2>${p?"修改報名資料":"我要報名"}</h2>
+    ${closed&&isAdmin?'<div class="warn">（目前已過截止時間，正以幹部權限操作）</div>':""}
+    ${!p?`<div class="pcard" style="margin-bottom:10px">
+      <div class="row">
+        <span class="mu">曾報名過？輸入姓名與金鑰可自動帶入上次設定：</span>
+      </div>
+      <div class="row">
+        <input type="text" id="pf_name" placeholder="姓名" style="width:120px">
+        <input type="text" id="pf_key" placeholder="個人金鑰" style="width:120px">
+        <button type="button" id="pf_btn" class="s">帶入上次報名資料</button>
+        <span id="pf_msg" class="mu"></span>
+      </div>
+    </div>`:""}
+    <div id="rows">${personCardHtml(0,p||{},!!p)}</div>
+    <div class="row">
+      ${p?"":'<button type="button" id="add" class="s">＋ 再加一位</button>'}
+      <button type="button" id="go" class="p">${p?"儲存修改":"送出報名"}</button>
+      ${p?'<button type="button" id="cx">取消修改</button>':""}
+    </div>
+    <div id="fmsg" class="err"></div>
+    <div class="mu" style="margin-top:6px">※ 截止時間過後若要修改或退出，必須通知社團幹部修改，無法自行更新。</div>`;
+
+  bindRowEvents(card);
+  if(!p){
+    $("add").onclick=()=>{
+      const idx=document.querySelectorAll("#rows .r").length;
+      $("rows").insertAdjacentHTML("beforeend",personCardHtml(idx,{},false));
+      bindRowEvents(card);
+    };
+    $("pf_btn").onclick=prefillFromPast;
+  }
   if(p)$("cx").onclick=()=>{editId=null;render()};
   $("go").onclick=submit;
 }
+
+async function prefillFromPast(){
+  const name=$("pf_name").value.trim(),key=$("pf_key").value.trim();
+  if(!name||!key){$("pf_msg").textContent="請輸入姓名與金鑰";return}
+  $("pf_msg").textContent="查詢中...";
+  const targetHash=await sha256(normKey(name,key));
+  const sortedEvs=[...events].sort((a,b)=>tm(b,"dateTs")-tm(a,"dateTs"));
+  for(const ev of sortedEvs){
+    const snap=await F.getDocs(sCol(ev.id));
+    const found=snap.docs.map(d=>d.data()).find(d=>d.name.trim()===name&&d.keyHash===targetHash);
+    if(found){
+      const r0=document.querySelector("#rows .r");
+      r0.querySelector(".n").value=found.name;
+      r0.querySelector(".m").value=found.meal||"餐";
+      r0.querySelector(".x").value=found.gender||"男";
+      r0.querySelector(".gu").checked=!!found.guest;
+      r0.querySelector(".nt").value=found.note||"";
+      r0.querySelector(".ukey").value=key;
+      const m=getMember(name);
+      r0.querySelector(".hcp").value=m&&m.handicap!==undefined?m.handicap:(found.handicap??"");
+      $("pf_msg").textContent=`已帶入「${ev.title}」的報名設定！`;
+      return;
+    }
+  }
+  $("pf_msg").textContent="找不到相符的姓名與金鑰紀錄";
+}
+
 async function submit(){
-  const code=$("code").value.trim(),rows=[...document.querySelectorAll("#rows .r")].map(r=>({name:r.querySelector(".n").value.trim(),meal:r.querySelector(".m").value,gender:r.querySelector(".x").value,guest:r.querySelector(".gu").checked,note:r.querySelector(".nt").value.trim(),code})).filter(r=>r.name);
-  if(!rows.length){$("fmsg").textContent="請輸入姓名";return}
-  if(!user){$("fmsg").textContent="連線中，請稍後再試";return}
+  const rowEls=[...document.querySelectorAll("#rows .r")];
+  rowEls.forEach(r=>{r.classList.remove("dup");r.querySelector(".rerr").textContent=""});
+  $("fmsg").textContent="";
+
+  // 處理同組暗號邏輯（若第2位以後勾選「與第一位同組」，自動共用第一位暗號或產生一組批次暗號）
+  const firstCodeEl=rowEls[0]?.querySelector(".cd");
+  const hasSameChecked=rowEls.slice(1).some(r=>r.querySelector(".sameg")?.checked);
+  let sharedCode=firstCodeEl?firstCodeEl.value.trim():"";
+  if(!editId&&hasSameChecked&&!sharedCode){
+    sharedCode="G"+Math.floor(100+Math.random()*900);
+  }
+
+  const parsed=[];
+  let hasError=false;
+  const batchNames=new Set();
+
+  for(let i=0;i<rowEls.length;i++){
+    const r=rowEls[i];
+    const name=r.querySelector(".n").value.trim();
+    if(!name)continue;
+    const hcpRaw=r.querySelector(".hcp").value.trim();
+    const handicap=hcpRaw===""?null:Number(hcpRaw);
+    const meal=r.querySelector(".m").value;
+    const gender=r.querySelector(".x").value;
+    const guest=r.querySelector(".gu").checked;
+    const note=r.querySelector(".nt").value.trim();
+    let code="";
+    if(i===0||editId)code=sharedCode||r.querySelector(".cd").value.trim();
+    else code=r.querySelector(".sameg")?.checked?sharedCode:r.querySelector(".cd").value.trim();
+
+    // 嚴格阻擋重複報名檢查（比對本場現有名單 + 本次批次名單）
+    const existsInList=list.some(x=>x.id!==editId&&x.name.trim().toLowerCase()===name.toLowerCase());
+    const existsInBatch=batchNames.has(name.toLowerCase());
+    if(existsInList||existsInBatch){
+      r.classList.add("dup");
+      r.querySelector(".rerr").textContent=`錯誤：「${name}」已在本場報名名單中，請確認是否重複報名（若為同名球友請在姓名後加註區分）`;
+      hasError=true;
+    }
+    batchNames.add(name.toLowerCase());
+
+    const rawKey=editId?null:(r.querySelector(".ukey")?.value.trim()||genKey());
+    parsed.push({name,handicap,meal,gender,guest,note,code,rawKey});
+  }
+
+  if(hasError){$("fmsg").textContent="報名資料有重複姓名，請修正標示紅框的欄位後再送出。";return}
+  if(!parsed.length){$("fmsg").textContent="請至少輸入一位報名者姓名";return}
+  if(!user){$("fmsg").textContent="系統連線中，請稍後再試";return}
+
   $("go").disabled=true;$("formcard").dataset.busy=1;
   try{
-    if(editId){await F.updateDoc(F.doc(col,editId),rows[0]);editId=null}
-    else{const b=F.writeBatch(db);rows.forEach(r=>b.set(F.doc(col),{...r,owner:user.uid,createdAt:F.serverTimestamp()}));await b.commit()}
-    delete $("formcard").dataset.busy;delete $("formcard").dataset.sig;render();
-  }catch(e){delete $("formcard").dataset.busy;$("go").disabled=false;$("fmsg").textContent=e.code==="permission-denied"?"送出失敗：尚未開放或權限不足":"送出失敗："+e.code}
+    if(editId){
+      const d=parsed[0];
+      delete d.rawKey;
+      await F.updateDoc(F.doc(sCol(),editId),d);
+      editId=null;
+    }else{
+      const b=F.writeBatch(db);
+      const issuedKeys=[];
+      for(const item of parsed){
+        const keyHash=await sha256(normKey(item.name,item.rawKey));
+        issuedKeys.push({name:item.name,key:item.rawKey});
+        const{rawKey,...docData}=item;
+        b.set(F.doc(sCol()),{...docData,keyHash,owner:user.uid,createdAt:F.serverTimestamp()});
+      }
+      await b.commit();
+      // 顯示金鑰提醒視窗
+      const ka=$("keyalert");
+      ka.classList.remove("hide");
+      ka.innerHTML=`<b>✅ 報名成功！請務必截圖或記住以下修改金鑰：</b>
+        <div class="mu">日後若換手機、用不同瀏覽器修改本場報名，或報名下一場自動帶入資料，皆需使用「姓名＋金鑰」。</div>
+        <ul style="margin:6px 0;padding-left:20px">${issuedKeys.map(k=>`<li><b>${esc(k.name)}</b>：金鑰 <code style="font-size:16px;font-weight:bold;padding:1px 6px;background:var(--card);border-radius:4px">${esc(k.key)}</code></li>`).join("")}</ul>
+        <button type="button" class="s" id="copykeys">一鍵複製金鑰</button>`;
+      $("copykeys").onclick=async()=>{
+        const txt=issuedKeys.map(k=>`${k.name} 修改金鑰：${k.key}`).join("\n");
+        try{await navigator.clipboard.writeText(txt);$("copykeys").textContent="已複製！"}catch{prompt("請手動複製",txt)}
+      };
+      ka.scrollIntoView({behavior:"smooth"});
+    }
+    delete $("formcard").dataset.busy;$("formcard").dataset.sig="";render();
+  }catch(e){
+    delete $("formcard").dataset.busy;$("go").disabled=false;
+    $("fmsg").textContent=e.code==="permission-denied"?"送出失敗：尚未開放、已過截止時間或權限不足":"送出失敗："+e.code;
+  }
 }
-function renderMine(){
-  const m=$("mine"),mine=isAdmin?[]:sorted().filter(p=>user&&p.owner===user.uid);
-  m.classList.toggle("hide",!mine.length);
-  if(mine.length)m.innerHTML=`<h2>我的報名</h2><ol>${mine.map(p=>`<li>${line(p)} <button class="s" data-e="${p.id}">改</button> <button class="s" data-d="${p.id}">取消</button></li>`).join("")}</ol>`;
+
+// ====== 個人報名管理與金鑰查詢修改 ======
+function renderMineBox(){
+  const box=$("minebox");
+  const closed=isClosed(cfg);
+  const mine=isAdmin?[]:sorted().filter(p=>(user&&p.owner===user.uid)||verifiedIds.has(p.id));
+
+  let html=`<h2>我的報名與金鑰查詢修改</h2>`;
+  if(closed&&!isAdmin){
+    html+=`<div class="notice">截止時間過後若要修改或退出，必須通知社團幹部修改，無法自行更新</div>`;
+  }else if(!isAdmin){
+    html+=`<div class="row">
+      <input type="text" id="vk_name" placeholder="輸入報名姓名" style="width:130px">
+      <input type="text" id="vk_key" placeholder="輸入金鑰" style="width:120px">
+      <button type="button" id="vk_btn" class="s">驗證並叫出報名</button>
+      <span id="vk_msg" class="mu"></span>
+    </div>`;
+  }
+  if(mine.length){
+    html+=`<ol style="margin-top:8px">${mine.map(p=>`<li>${line(p)}${!closed||isAdmin?` <button class="s" data-e="${p.id}">修改</button> <button class="s d" data-d="${p.id}">取消報名</button>`:""}</li>`).join("")}</ol>`;
+  }else if(!closed){
+    html+=`<div class="mu">目前無本機待管理名單；若在其他裝置報名，請在上方輸入「姓名＋金鑰」叫出修改。</div>`;
+  }
+  box.innerHTML=html;
+
+  if($("vk_btn")){
+    $("vk_btn").onclick=async()=>{
+      const name=$("vk_name").value.trim(),key=$("vk_key").value.trim();
+      if(!name||!key){$("vk_msg").textContent="請輸入姓名與金鑰";return}
+      const targetHash=await sha256(normKey(name,key));
+      const matched=list.filter(p=>p.name.trim()===name&&p.keyHash===targetHash);
+      if(!matched.length){$("vk_msg").textContent="姓名或金鑰不符，請重新確認";return}
+      matched.forEach(p=>verifiedIds.add(p.id));
+      // 同步將目前裝置綁定為 owner，方便後續直接修改或刪除
+      for(const p of matched){
+        if(user&&p.owner!==user.uid){
+          try{await F.updateDoc(F.doc(sCol(),p.id),{owner:user.uid,keyHash:p.keyHash})}catch{}
+        }
+      }
+      $("vk_msg").textContent="驗證成功！已解鎖下方修改與取消按鈕";
+      renderMineBox();renderLists();
+    };
+  }
 }
+
 document.addEventListener("click",async e=>{
   const t=e.target;
-  if(t.dataset.e){editId=t.dataset.e;delete $("formcard").dataset.sig;render();$("formcard").scrollIntoView({behavior:"smooth"})}
-  if(t.dataset.d&&confirm("確定要取消這筆報名嗎？"))try{await F.deleteDoc(F.doc(col,t.dataset.d))}catch(x){alert("取消失敗："+x.code)}
+  if(t.dataset.e){
+    editId=t.dataset.e;$("formcard").dataset.sig="";render();
+    $("formcard").scrollIntoView({behavior:"smooth"});
+  }
+  if(t.dataset.d&&confirm("確定要取消並刪除此筆報名嗎？")){
+    try{await F.deleteDoc(F.doc(sCol(),t.dataset.d))}
+    catch(x){alert("取消失敗（可能已過截止時間）："+x.code)}
+  }
 });
+
 $("copy").onclick=async()=>{
-  if(!cfg)return;const cap=+cfg.capacity||64,all=sorted();
+  if(!cfg)return;
+  const cap=+cfg.capacity||64,all=sorted();
   const L=p=>`${p.name}/${p.meal}/${p.gender}${p.guest?"/來賓":""}${p.code?" "+p.code:""}${p.note?"（"+p.note+"）":""}`;
-  const txt=`${cfg.title||""}\n日期：${cfg.date||""}\n球場：${cfg.venue||""}\n---------------------\n`+all.slice(0,cap).map((p,i)=>`${i+1}. ${L(p)}`).join("\n")+(all.length>cap?"\n\n候補\n"+all.slice(cap).map((p,i)=>`${i+1}. ${L(p)}`).join("\n"):"")+`\n\n報名連結：${location.href.split("#")[0]}`;
-  try{await navigator.clipboard.writeText(txt);$("cmsg").textContent="已複製"}catch{prompt("請手動複製",txt)}
+  const txt=`${cfg.title||""}\n日期：${cfg.date||""}\n球場：${cfg.venue||""}\n---------------------\n`+
+    all.slice(0,cap).map((p,i)=>`${i+1}. ${L(p)}`).join("\n")+
+    (all.length>cap?"\n\n候補\n"+all.slice(cap).map((p,i)=>`${i+1}. ${L(p)}`).join("\n"):"")+
+    `\n\n報名連結：${location.href.split("#")[0]}#e/${evId}`;
+  try{await navigator.clipboard.writeText(txt);$("cmsg").textContent="已複製名單"}catch{prompt("請手動複製",txt)}
 };
-// ---- 管理員（網址加 #admin） ----
+
+// ====== 幹部管理後台 ======
 function renderAdmin(){
-  const b=$("adminbox");
-  if(location.hash!=="#admin"){b.classList.add("hide");return}b.classList.remove("hide");
-  if(b.dataset.s===String(isAdmin)&&b.innerHTML)return;b.dataset.s=String(isAdmin);
-  if(!isAdmin){b.innerHTML=`<h2>管理員登入</h2><div class="row"><input id="ae" type="text" placeholder="Email"><input id="ap" type="password" placeholder="密碼"><button id="al" class="p">登入</button></div><div id="am" class="warn"></div>`;
-    $("al").onclick=()=>A.signInWithEmailAndPassword(auth,$("ae").value,$("ap").value).catch(e=>$("am").textContent="登入失敗："+e.code);return}
-  const c=cfg||{},ts=c.opensAt?.toDate?new Date(c.opensAt.toMillis()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,16):"";
-  b.innerHTML=`<h2>活動設定（管理員）</h2>${[["title","活動名稱"],["date","日期"],["venue","球場"],["time","報到／開球時間"],["fee","球資"]].map(([k,l])=>`<div class="row"><input type="text" data-k="${k}" placeholder="${l}" value="${esc(c[k])}"></div>`).join("")}
-  <div class="row"><label>開放報名時間 <input type="datetime-local" id="ao" value="${ts}"></label></div>
-  <div class="row"><label>人數上限 <input type="number" id="ac" value="${c.capacity||64}" style="width:80px"></label></div>
-  <div class="row"><button id="as" class="p">儲存設定</button><button id="ax">登出</button><span id="am" class="mu"></span></div>
-  <div class="mu">預訂名單：用上方報名表直接新增（管理員不受開放時間限制；開放前新增的人會排在最前面）。名單中可修改或刪除任何人。</div>`;
+  const b=$("adminbox"),show=isAdmin||location.hash===ADMIN_HASH;
+  b.classList.toggle("hide",!show);
+  if(!show)return;
+
+  if(!isAdmin){
+    if(b.dataset.k==="login")return;
+    b.dataset.k="login";
+    b.innerHTML=`<h2>社團幹部後台登入</h2>
+      <div class="mu">請輸入幹部專用管理密碼以取得管理權限</div>
+      <div class="row">
+        <input id="ap" type="password" placeholder="幹部管理密碼" style="flex:1 1 180px">
+        <button id="al" class="p">登入幹部後台</button>
+      </div>
+      <div id="am" class="err"></div>`;
+    const doLogin=()=>A.signInWithEmailAndPassword(auth,ADMIN_EMAIL,$("ap").value)
+      .catch(e=>$("am").textContent="密碼錯誤或登入失敗："+e.code);
+    $("al").onclick=doLogin;
+    $("ap").onkeydown=e=>{if(e.key==="Enter")doLogin()};
+    return;
+  }
+
+  const sig=[isAdmin,evId,!!cfg,adminTab,statsMode,selMember,members.length,list.length,!!cfg?.finalGroups].join("|");
+  if(b.dataset.k===sig)return;
+  b.dataset.k=sig;
+
+  const nav=`<div class="row" style="justify-content:space-between;border-bottom:1px solid var(--bd);padding-bottom:8px">
+    <b>社團幹部管理後台</b>
+    <button id="ax" class="s">登出幹部</button>
+  </div>
+  <div class="tabs">
+    <button class="${adminTab==="event"?"on":""}" data-atab="event">${evId?"編輯本場活動":"新增球敘活動"}</button>
+    ${evId?`<button class="${adminTab==="groups"?"on":""}" data-atab="groups">分組調整與鎖定</button>`:""}
+    <button class="${adminTab==="members"?"on":""}" data-atab="members">社員差點表</button>
+    <button class="${adminTab==="stats"?"on":""}" data-atab="stats">年度／歷年統計</button>
+  </div>`;
+
+  let bodyHtml="";
+  if(adminTab==="event")bodyHtml=renderAdminEventForm();
+  else if(adminTab==="groups"&&evId)bodyHtml=renderAdminGroups();
+  else if(adminTab==="members")bodyHtml=renderAdminMembers();
+  else if(adminTab==="stats")bodyHtml=renderAdminStats();
+
+  b.innerHTML=nav+bodyHtml;
   $("ax").onclick=()=>A.signOut(auth);
-  $("as").onclick=async()=>{const d={};b.querySelectorAll("[data-k]").forEach(i=>d[i.dataset.k]=i.value.trim());
-    d.capacity=+$("ac").value||64;d.opensAt=F.Timestamp.fromDate(new Date($("ao").value||Date.now()));
-    try{await F.setDoc(cfgRef,d);$("am").textContent="已儲存"}catch(e){$("am").textContent="失敗："+e.code}};
+  b.querySelectorAll("[data-atab]").forEach(btn=>btn.onclick=()=>{adminTab=btn.dataset.atab;b.dataset.k="";renderAdmin()});
+
+  if(adminTab==="event")bindAdminEventForm();
+  else if(adminTab==="groups"&&evId)bindAdminGroups();
+  else if(adminTab==="members")bindAdminMembers();
+  else if(adminTab==="stats")bindAdminStats();
 }
-addEventListener("hashchange",()=>{$("adminbox").innerHTML="";render()});
+
+// 1. 活動建立與編輯（含加開組別調整正取上限、必填截止時間）
+function renderAdminEventForm(){
+  if(evId&&!cfg)return'<div class="mu">載入中...</div>';
+  const c=evId?cfg:{capacity:64};
+  return `<h3>${evId?"編輯此場球敘":"建立新球敘"}</h3>
+    ${[["title","活動名稱（例：2026年12月例賽）"],["venue","球場名稱"],["time","報到／開球時間（例：06:30報到 / 07:00開球）"],["fee","球資說明"]].map(([k,l])=>`<div class="row"><input type="text" data-k="${k}" placeholder="${l}" value="${esc(c[k])}" style="flex:1"></div>`).join("")}
+    <div class="row"><label>活動日期（必填）：<input type="date" id="ad" value="${tl(tm(c,"dateTs")).slice(0,10)}"></label></div>
+    <div class="row"><label>開放報名時間（必填）：<input type="datetime-local" id="ao" value="${tl(tm(c,"opensAt"))}"></label></div>
+    <div class="row"><label>截止報名時間（必填）：<input type="datetime-local" id="acl" value="${tl(tm(c,"closesAt"))}"></label></div>
+    <div class="row"><label>正取人數上限（球場加開組別時可直接調高）：<input type="number" id="ac" value="${c.capacity||64}" style="width:85px"></label></div>
+    <div class="row">
+      <button id="as" class="p">${evId?"儲存活動設定":"建立活動"}</button>
+      ${evId?'<button id="adel" class="d">刪除此活動</button>':""}
+      <span id="am" class="warn"></span>
+    </div>`;
+}
+function bindAdminEventForm(){
+  $("as").onclick=async()=>{
+    const d=evId?{...cfg}:{};
+    delete d.id;
+    $("adminbox").querySelectorAll("[data-k]").forEach(i=>d[i.dataset.k]=i.value.trim());
+    if(!d.title||!$("ad").value||!$("ao").value||!$("acl").value){
+      $("am").textContent="請完整填寫：活動名稱、活動日期、開放時間、截止報名時間";return;
+    }
+    const dt=new Date($("ad").value+"T00:00");
+    d.dateTs=F.Timestamp.fromDate(dt);
+    d.date=`${dt.getFullYear()}/${dt.getMonth()+1}/${dt.getDate()}（${wd[dt.getDay()]}）`;
+    d.capacity=+$("ac").value||64;
+    d.opensAt=F.Timestamp.fromDate(new Date($("ao").value));
+    d.closesAt=F.Timestamp.fromDate(new Date($("acl").value));
+    try{
+      if(evId){await F.setDoc(F.doc(evCol,evId),d);$("am").textContent="已儲存設定"}
+      else{const r=await F.addDoc(evCol,d);location.hash="#e/"+r.id}
+    }catch(e){$("am").textContent="儲存失敗："+e.code}
+  };
+  if(evId)$("adel").onclick=async()=>{
+    if(!confirm("確定刪除此活動與所有報名資料？無法復原"))return;
+    try{
+      const bt=F.writeBatch(db);
+      list.forEach(p=>bt.delete(F.doc(sCol(),p.id)));
+      bt.delete(F.doc(evCol,evId));
+      await bt.commit();
+      location.hash="";
+    }catch(e){$("am").textContent="刪除失敗："+e.code}
+  };
+}
+
+// 2. 智慧排組、手動微調組別與鎖定最終分組
+function renderAdminGroups(){
+  const cap=+cfg.capacity||64,ok=sorted().slice(0,cap);
+  if(!draftGroups){
+    draftGroups=resolveGroups(ok).gs;
+  }
+  const totalGroups=Math.max(draftGroups.length+1,Math.ceil(ok.length/4));
+  const opts=Array.from({length:totalGroups},(_,i)=>`<option value="${i}">第 ${i+1} 組</option>`).join("");
+
+  return `<h3>分組調整與鎖定（正取 ${ok.length} 人）</h3>
+    <div class="mu">系統智慧排組會優先保留「同組暗號」，其餘人員會避開「今年已同組過的球友」並讓「差點相近」的人同組。</div>
+    <div class="row">
+      <button type="button" id="g_smart" class="s">執行智慧排組</button>
+      <button type="button" id="g_save" class="p">儲存並鎖定最終分組</button>
+      ${cfg.finalGroups?'<button type="button" id="g_unlock" class="s d">解除鎖定</button>':""}
+      <span id="g_msg" class="mu"></span>
+    </div>
+    ${draftGroups.map((g,gi)=>`<div class="g">
+      <b>第 ${gi+1} 組</b>（${g.length} 人）
+      ${g.map(p=>`<div class="row" style="justify-content:space-between;margin:4px 0">
+        <span>${line(p)}</span>
+        <select class="gmove" data-pid="${p.id}">${opts.replace(`value="${gi}"`,`value="${gi}" selected`)}</select>
+      </div>`).join("")}
+    </div>`).join("")}`;
+}
+function bindAdminGroups(){
+  const cap=+cfg.capacity||64,ok=sorted().slice(0,cap);
+  $("g_smart").onclick=async()=>{
+    $("g_msg").textContent="計算年度同組紀錄中...";
+    const pairCounts=await getYearPairCounts(evId);
+    draftGroups=smartGroup(ok,pairCounts,4);
+    $("adminbox").dataset.k="";renderAdmin();
+    $("g_msg").textContent="已完成智慧排組（請記得按「儲存並鎖定最終分組」）";
+  };
+  document.querySelectorAll(".gmove").forEach(sel=>{
+    sel.onchange=()=>{
+      const pid=sel.dataset.pid,toIdx=+sel.value;
+      let targetPlayer=null;
+      draftGroups.forEach(g=>{
+        const idx=g.findIndex(p=>p.id===pid);
+        if(idx>=0)targetPlayer=g.splice(idx,1)[0];
+      });
+      while(draftGroups.length<=toIdx)draftGroups.push([]);
+      if(targetPlayer)draftGroups[toIdx].push(targetPlayer);
+      draftGroups=draftGroups.filter(g=>g.length>0);
+      $("adminbox").dataset.k="";renderAdmin();
+    };
+  });
+  $("g_save").onclick=async()=>{
+    const finalGroups=draftGroups.filter(g=>g.length>0).map((g,i)=>({name:`第 ${i+1} 組`,memberIds:g.map(p=>p.id)}));
+    try{
+      await F.updateDoc(F.doc(evCol,evId),{finalGroups});
+      $("g_msg").textContent="已儲存並鎖定最終分組！統計報表將以此名單計算。";
+    }catch(e){$("g_msg").textContent="儲存失敗："+e.code}
+  };
+  if($("g_unlock"))$("g_unlock").onclick=async()=>{
+    await F.updateDoc(F.doc(evCol,evId),{finalGroups:F.deleteField()});
+    draftGroups=null;$("adminbox").dataset.k="";renderAdmin();
+  };
+}
+
+// 3. 社員固定差點表與差點變化走勢圖
+function renderAdminMembers(){
+  const sel=members.find(m=>m.name===selMember)||members[0]||null;
+  let chartHtml="";
+  if(sel&&Array.isArray(sel.history)&&sel.history.length){
+    const pts=sel.history;
+    const vals=pts.map(x=>Number(x.handicap));
+    const min=Math.min(...vals)-1,max=Math.max(...vals)+1,span=Math.max(1,max-min);
+    const W=520,H=160,pad=28;
+    const coords=pts.map((pt,i)=>{
+      const x=pts.length===1?W/2:pad+(i/(pts.length-1))*(W-pad*2);
+      const y=H-pad-((Number(pt.handicap)-min)/span)*(H-pad*2);
+      return{x,y,...pt};
+    });
+    const poly=coords.map(c=>`${c.x},${c.y}`).join(" ");
+    chartHtml=`<div class="pcard">
+      <b>📈 ${esc(sel.name)} — 差點變化走勢圖（目前差點：${sel.handicap}）</b>
+      <svg viewBox="0 0 ${W} ${H}" style="width:100%;max-height:180px;margin-top:6px;background:var(--card);border-radius:8px;border:1px solid var(--bd)">
+        <polyline fill="none" stroke="var(--ac)" stroke-width="2.5" points="${poly}"/>
+        ${coords.map(c=>`<circle cx="${c.x}" cy="${c.y}" r="4" fill="var(--ac)"/>
+          <text x="${c.x}" y="${c.y-8}" font-size="11" text-anchor="middle" fill="var(--tx)">${c.handicap}</text>
+          <text x="${c.x}" y="${H-8}" font-size="10" text-anchor="middle" fill="var(--mu)">${c.date.slice(5)}</text>`).join("")}
+      </svg>
+      <div class="mu" style="margin-top:4px">歷史紀錄：${pts.map(pt=>`${pt.date} (${pt.handicap}${pt.note?"・"+pt.note:""})`).join(" → ")}</div>
+    </div>`;
+  }
+
+  return `<h3>社員固定差點表（共 ${members.length} 人）</h3>
+    <div class="row">
+      <input type="text" id="mn" placeholder="社員姓名" style="width:120px">
+      <input type="number" step="0.1" id="mh" placeholder="最新差點" style="width:100px">
+      <input type="date" id="mdate" value="${new Date().toISOString().slice(0,10)}">
+      <input type="text" id="mnote" placeholder="備註（例：12月例賽調整）" style="flex:1 1 130px">
+      <button type="button" id="madd" class="p">新增 / 更新差點</button>
+    </div>
+    ${chartHtml}
+    <div style="overflow-x:auto"><table class="tbl">
+      <thead><tr><th>姓名</th><th>目前差點</th><th>更新日期</th><th>操作</th></tr></thead>
+      <tbody>${members.map(m=>`<tr>
+        <td><b>${esc(m.name)}</b></td>
+        <td>${m.handicap}</td>
+        <td class="mu">${m.history?.length?m.history[m.history.length-1].date:"-"}</td>
+        <td>
+          <button type="button" class="s" data-mview="${esc(m.name)}">走勢圖</button>
+          <button type="button" class="s" data-medit="${esc(m.name)}" data-mhcp="${m.handicap}">帶入修改</button>
+          <button type="button" class="s d" data-mdel="${m.id}">刪</button>
+        </td>
+      </tr>`).join("")||'<tr><td colspan="4" class="mu">尚無社員差點資料</td></tr>'}</tbody>
+    </table></div>`;
+}
+function bindAdminMembers(){
+  $("madd").onclick=async()=>{
+    const name=$("mn").value.trim(),hcp=Number($("mh").value),date=$("mdate").value,note=$("mnote").value.trim();
+    if(!name||isNaN(hcp)||$("mh").value===""){alert("請輸入社員姓名與差點數字");return}
+    const existing=getMember(name);
+    const history=existing&&Array.isArray(existing.history)?[...existing.history]:[];
+    history.push({date,handicap:hcp,note});
+    history.sort((a,b)=>a.date.localeCompare(b.date));
+    const docId=existing?existing.id:encodeURIComponent(name);
+    await F.setDoc(F.doc(memCol,docId),{name,handicap:hcp,history,updatedAt:F.serverTimestamp()});
+    selMember=name;$("adminbox").dataset.k="";renderAdmin();
+  };
+  document.querySelectorAll("[data-mview]").forEach(btn=>btn.onclick=()=>{selMember=btn.dataset.mview;$("adminbox").dataset.k="";renderAdmin()});
+  document.querySelectorAll("[data-medit]").forEach(btn=>btn.onclick=()=>{$("mn").value=btn.dataset.medit;$("mh").value=btn.dataset.mhcp;$("mn").focus()});
+  document.querySelectorAll("[data-mdel]").forEach(btn=>btn.onclick=async()=>{
+    if(confirm("確定刪除此社員的差點紀錄？"))await F.deleteDoc(F.doc(memCol,btn.dataset.mdel));
+  });
+}
+
+// 4. 年度與歷年參加場次、同組球友統計（含加開組別轉正取下場者）
+function renderAdminStats(){
+  return `<h3>社員球敘參與與同組統計</h3>
+    <div class="row">
+      <button type="button" class="s ${statsMode==="year"?"p":""}" id="st_yr">今年度（${curYear}）</button>
+      <button type="button" class="s ${statsMode==="all"?"p":""}" id="st_all">歷年合計</button>
+      <span class="mu">（統計範圍包含所有正取及加開組別後下場之名單）</span>
+    </div>
+    <div id="st_body" class="mu" style="margin-top:8px">正在彙整各場次資料...</div>`;
+}
+async function bindAdminStats(){
+  $("st_yr").onclick=()=>{statsMode="year";$("adminbox").dataset.k="";renderAdmin()};
+  $("st_all").onclick=()=>{statsMode="all";$("adminbox").dataset.k="";renderAdmin()};
+
+  const targetEvents=events.filter(e=>{
+    if(statsMode==="all")return true;
+    return tm(e,"dateTs")&&new Date(tm(e,"dateTs")).getFullYear()===curYear;
+  });
+
+  const stats=new Map(); // name -> { count, mates: Map<mateName, count> }
+  const ensure=n=>{if(!stats.has(n))stats.set(n,{count:0,mates:new Map()});return stats.get(n)};
+
+  for(const ev of targetEvents){
+    const snap=await F.getDocs(sCol(ev.id));
+    const evList=sorted(snap.docs.map(d=>({id:d.id,...d.data()})));
+    const cap=+ev.capacity||64;
+    let gs=[];
+    if(Array.isArray(ev.finalGroups)&&ev.finalGroups.length){
+      const byId=new Map(evList.map(p=>[p.id,p]));
+      gs=ev.finalGroups.map(g=>g.memberIds.map(id=>byId.get(id)).filter(Boolean));
+    }else{
+      gs=basicGroup(evList.slice(0,cap));
+    }
+    gs.forEach(g=>{
+      g.forEach(p=>{
+        const rec=ensure(p.name.trim());
+        rec.count+=1;
+        g.forEach(m=>{
+          if(m.id!==p.id){
+            const mn=m.name.trim();
+            rec.mates.set(mn,(rec.mates.get(mn)||0)+1);
+          }
+        });
+      });
+    });
+  }
+
+  const rows=[...stats.entries()].sort((a,b)=>b[1].count-a[1].count||a[0].localeCompare(b[0],"zh-Hant"));
+  const el=$("st_body");if(!el)return;
+  el.innerHTML=rows.length?`<div style="overflow-x:auto"><table class="tbl">
+    <thead><tr><th>社員姓名</th><th>參加場次</th><th>同組過的球友（次數）</th></tr></thead>
+    <tbody>${rows.map(([name,data])=>{
+      const matesList=[...data.mates.entries()].sort((a,b)=>b[1]-a[1]).map(([m,c])=>`${esc(m)}(${c}次)`).join("、");
+      return `<tr><td><b>${esc(name)}</b></td><td><b>${data.count}</b> 場</td><td class="mu">${matesList||"-"}</td></tr>`;
+    }).join("")}</tbody>
+  </table></div>`:`<div>此統計區間內尚無下場紀錄</div>`;
+}
+
+route();
 </script>
 </body>
 </html>
