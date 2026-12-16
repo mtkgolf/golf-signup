@@ -5,28 +5,35 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>球敘報名</title>
 <style>
-:root{--bg:#f6f7f5;--card:#fff;--sub:#f0f3f1;--tx:#1d2a22;--mu:#6b7a70;--ac:#1f7a4d;--bd:#dfe5e0;--warn:#b4531a;--err:#c92a2a;--errbg:#fff5f5;--okbg:#eef8f2}
-@media(prefers-color-scheme:dark){:root{--bg:#121714;--card:#1b231e;--sub:#242f28;--tx:#e8efe9;--mu:#93a398;--ac:#4cc38a;--bd:#2c3a31;--warn:#f0a070;--err:#ff8787;--errbg:#2b1a1a;--okbg:#182b21}}
+:root{--bg:#f4f6f4;--card:#fff;--sub:#eef2ef;--tx:#1b2820;--mu:#637368;--ac:#1b6e44;--bd:#dce3de;--warn:#b4531a;--err:#c92a2a;--errbg:#fff5f5;--okbg:#eaf7f0;--herobg:linear-gradient(135deg,#174e33 0%,#236b47 100%);--herotx:#ffffff;--herosub:#d5eadf}
+@media(prefers-color-scheme:dark){:root{--bg:#111613;--card:#1a221d;--sub:#232e27;--tx:#e8efe9;--mu:#93a398;--ac:#4cc38a;--bd:#2c3a31;--warn:#f0a070;--err:#ff8787;--errbg:#2b1a1a;--okbg:#182b21;--herobg:linear-gradient(135deg,#163d2a 0%,#1f573b 100%);--herotx:#f2f8f4;--herosub:#b7d8c6}}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.5 system-ui,"Noto Sans TC",sans-serif}
-main{max-width:720px;margin:auto;padding:12px}
+main{max-width:740px;margin:auto;padding:12px}
 .card{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:14px;margin:10px 0}
+.ev-hero{background:var(--herobg);color:var(--herotx);border-radius:14px;padding:18px 16px;margin:10px 0;box-shadow:0 4px 14px rgba(0,0,0,.08)}
+.ev-hero h1{font-size:22px;margin:0 0 10px;color:var(--herotx)}
+.ev-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:6px 14px;font-size:14px;color:var(--herosub)}
+.ev-grid b{color:var(--herotx);font-weight:600}
+.ev-hero .bar{margin-top:12px;padding-top:10px;border-top:1px solid rgba(255,255,255,.18);color:var(--herotx)}
+.ev-hero .calbtn{background:rgba(255,255,255,.14);color:#fff;border-color:rgba(255,255,255,.32)}
+.ev-hero .calbtn:hover{background:rgba(255,255,255,.26);color:#fff;border-color:#fff}
 h1{font-size:20px;margin:4px 0}h2{font-size:16px;margin:0 0 8px}h3{font-size:15px;margin:8px 0 4px}
 .mu{color:var(--mu);font-size:13px}.warn{color:var(--warn);font-size:14px}.err{color:var(--err);font-size:13px}
 .notice{background:var(--errbg);border:1px solid var(--err);color:var(--err);padding:10px 12px;border-radius:8px;font-size:14px;margin:8px 0;font-weight:500}
 .keybox{background:var(--okbg);border:1px solid var(--ac);padding:12px;border-radius:10px;margin:10px 0}
-input,select,button{font:inherit;padding:7px 9px;border:1px solid var(--bd);border-radius:8px;background:var(--card);color:var(--tx);max-width:100%}
+input,select,textarea,button{font:inherit;padding:7px 9px;border:1px solid var(--bd);border-radius:8px;background:var(--card);color:var(--tx);max-width:100%}
 button{cursor:pointer}button.p{background:var(--ac);color:#fff;border-color:var(--ac);font-weight:500}button:disabled{opacity:.5;cursor:not-allowed}
 button.s{padding:4px 9px;font-size:13px}button.d{color:var(--err);border-color:var(--err)}
 .row{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0;align-items:center}
 .pcard{background:var(--sub);border:1px solid var(--bd);border-radius:10px;padding:10px;margin:8px 0}
 .pcard.dup{border-color:var(--err);background:var(--errbg)}
-.tabs{display:flex;gap:6px;margin:10px 0}.tabs button{flex:1}.tabs .on{background:var(--ac);color:#fff;border-color:var(--ac)}
+.tabs{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}.tabs button{flex:1 1 auto}.tabs .on{background:var(--ac);color:#fff;border-color:var(--ac)}
 .bar{display:flex;gap:14px;flex-wrap:wrap;font-size:14px}.bar b{font-size:18px}
 ol{margin:0;padding-left:24px}li{padding:3px 0}.tag{font-size:12px;color:var(--mu);margin-left:4px}
 .g{border-left:4px solid var(--ac);padding:6px 10px;margin:8px 0;background:var(--sub);border-radius:0 8px 8px 0}
 .tbl{width:100%;border-collapse:collapse;font-size:13px;margin-top:6px}
-.tbl th,.tbl td{border-bottom:1px solid var(--bd);padding:7px 6px;text-align:left;vertical-align:top}
+.tbl th,.tbl td{border-bottom:1px solid var(--bd);padding:7px 6px;text-align:left;vertical-align:middle}
 .tbl th{color:var(--mu);font-weight:600}
 .calbtn{display:inline-block;padding:3px 8px;font-size:12px;border:1px solid var(--bd);border-radius:6px;text-decoration:none;color:var(--tx);background:var(--card);margin-right:4px;margin-top:4px;cursor:pointer}
 .calbtn:hover{border-color:var(--ac);color:var(--ac)}
@@ -49,11 +56,13 @@ ol{margin:0;padding-left:24px}li{padding:3px 0}.tag{font-size:12px;color:var(--m
 <!-- 單場球敘頁面 -->
 <div id="evw" class="hide">
   <a href="#" class="mu">← 返回所有球敘</a>
-  <div class="card">
+
+  <!-- 獨立高亮的球敘資訊區 -->
+  <div class="ev-hero">
     <h1 id="title"></h1>
-    <div id="info" class="mu"></div>
-    <div id="evcal" style="margin-top:6px"></div>
-    <div id="status" class="bar" style="margin-top:10px"></div>
+    <div id="info" class="ev-grid"></div>
+    <div id="evcal" style="margin-top:8px"></div>
+    <div id="status" class="bar"></div>
   </div>
 
   <!-- 金鑰產生提示區 -->
@@ -87,9 +96,9 @@ ol{margin:0;padding-left:24px}li{padding:3px 0}.tag{font-size:12px;color:var(--m
 </main>
 
 <script type="module">
-// ====== 設定區（可依需求修改） ======
+// ====== 設定區 ======
 const ADMIN_HASH = "#mtk-staff";          // 幹部後台秘密網址路徑
-const ADMIN_EMAIL = "mtkgolf@mediatek.com"; // 專用幹部共用帳號（需與 Firebase Auth 及 rules 一致）
+const ADMIN_EMAIL = "staff@mtkgolf.local"; // 專用幹部共用帳號
 const firebaseConfig = {
   apiKey: "AIzaSyCwN_A7ySc01orSt6fW790baFadAsk2pLA",
   authDomain: "golfreservation-42dea.firebaseapp.com",
@@ -110,8 +119,8 @@ const wd="日一二三四五六";
 const curYear=new Date().getFullYear();
 
 let events=[],members=[],evId=null,list=[],user=null,isAdmin=false;
-let editId=null,verifiedIds=new Set(),tab=1,adminTab="event",statsMode="year",selMember=null;
-let unsub=null,cfg=null,draftGroups=null;
+let editId=null,verifiedIds=new Set(),tab=1,adminTab="event",statsMode="year",selMember=null,schedYear="all";
+let unsub=null,cfg=null,draftGroups=null,draftEvId=null;
 
 const evCol=F.collection(db,"events");
 const memCol=F.collection(db,"members");
@@ -130,29 +139,54 @@ const genKey=()=>{
 const ms=p=>p.createdAt?.toMillis?.()??Date.now();
 const sorted=(arr=list)=>[...arr].sort((a,b)=>ms(a)-ms(b)||a.id.localeCompare(b.id));
 const tm=(c,k)=>c?.[k]?.toMillis?.()??0;
+
+const getEventDateMs=c=>{
+  if(tm(c,"dateTs"))return tm(c,"dateTs");
+  const m=String(c?.date||"").match(/(\d{4})[\/\-](\d{1,2})[\/\-](\d{1,2})/);
+  return m?new Date(+m[1],+m[2]-1,+m[3]).getTime():0;
+};
+
+const formatTimeSummary=c=>{
+  const parts=[];
+  if(c.checkinTime)parts.push(`報到 ${c.checkinTime}`);
+  if(c.teeTime)parts.push(`開球 ${c.teeTime}`);
+  if(!parts.length&&c.time)parts.push(c.time);
+  return parts.join(" / ");
+};
+
 const isClosed=c=>!!(tm(c,"closesAt")&&Date.now()>=tm(c,"closesAt"));
-const isOpen=c=>Date.now()>=tm(c,"opensAt")&&!isClosed(c);
+const isOpen=c=>{
+  const openTs=tm(c,"opensAt");
+  return (!openTs||Date.now()>=openTs)&&!isClosed(c);
+};
 const fmt=ts=>{if(!ts)return"";const d=new Date(ts);return `${d.getMonth()+1}/${d.getDate()} ${String(d.getHours()).padStart(2,"0")}:${String(d.getMinutes()).padStart(2,"0")}`};
 const tl=m=>m?new Date(m-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,16):"";
 const state=c=>{
-  const n=Date.now();
-  if(tm(c,"dateTs")&&tm(c,"dateTs")+864e5<n)return["已結束",0];
-  if(n<tm(c,"opensAt"))return[fmt(tm(c,"opensAt"))+" 開放報名",1];
+  const n=Date.now(),dts=getEventDateMs(c);
+  if(dts&&dts+864e5<n)return["已結束",0];
+  if(tm(c,"opensAt")&&n<tm(c,"opensAt"))return[fmt(tm(c,"opensAt"))+" 開放報名",1];
   if(isClosed(c))return["報名已截止",0];
   return["報名中",2];
 };
-const getMember=name=>members.find(m=>m.name.trim()===name.trim())||null;
+
+// 比對社員名冊（若名冊有建檔，自動判定社員或來賓）
+const getMember=name=>members.find(m=>m.name.trim().toLowerCase()===name.trim().toLowerCase())||null;
+const isGuestByName=name=>{
+  if(!members.length)return false; // 尚未建立社員名冊前預設不強制標記來賓
+  return !getMember(name);
+};
 const getHcp=(p)=>{
   if(p.handicap!==undefined&&p.handicap!==null&&p.handicap!=="")return Number(p.handicap);
   const m=getMember(p.name);
   return m&&m.handicap!==undefined&&m.handicap!==null?Number(m.handicap):null;
 };
 
-// ====== 行事曆產生器（Google Calendar & Outlook .ics） ======
+// ====== 行事曆產生器 ======
 function parseEventRange(c){
-  const base=tm(c,"dateTs")||Date.now();
+  const base=getEventDateMs(c)||Date.now();
   const d=new Date(base);
-  const m=String(c.time||"").match(/(\d{1,2}):(\d{2})/);
+  const timeSrc=c.checkinTime||c.teeTime||c.time||"";
+  const m=String(timeSrc).match(/(\d{1,2}):(\d{2})/);
   const hh=m?+m[1]:7,mm=m?+m[2]:0;
   const start=new Date(d.getFullYear(),d.getMonth(),d.getDate(),hh,mm,0);
   const end=new Date(start.getTime()+5*3600*1000);
@@ -162,14 +196,16 @@ function parseEventRange(c){
 function gcalUrl(c){
   const{startUtc,endUtc}=parseEventRange(c);
   const url=`${location.href.split("#")[0]}#e/${c.id}`;
-  const details=`時間：${c.time||""}\n球資：${c.fee||""}\n報名網址：${url}`;
+  const tInfo=formatTimeSummary(c);
+  const details=`${tInfo?"時間："+tInfo+"\n":""}${c.fee?"球資："+c.fee+"\n":""}報名網址：${url}`;
   return `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent(c.title||"高爾夫球敘")}&dates=${startUtc}/${endUtc}&location=${encodeURIComponent(c.venue||"")}&details=${encodeURIComponent(details)}`;
 }
 window.dlIcs=id=>{
   const c=events.find(e=>e.id===id);if(!c)return;
   const{startUtc,endUtc}=parseEventRange(c);
   const url=`${location.href.split("#")[0]}#e/${c.id}`;
-  const desc=`時間：${c.time||""}\\n球資：${c.fee||""}\\n報名網址：${url}`;
+  const tInfo=formatTimeSummary(c);
+  const desc=`${tInfo?"時間："+tInfo+"\\n":""}${c.fee?"球資："+c.fee+"\\n":""}報名網址：${url}`;
   const ics=[
     "BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//MTK Golf Club//Signup//ZH",
     "BEGIN:VEVENT",
@@ -203,11 +239,15 @@ F.onSnapshot(memCol,s=>{members=s.docs.map(d=>({id:d.id,...d.data()})).sort((a,b
 function route(){
   const m=location.hash.match(/^#e\/(.+)$/),id=m?m[1]:null;
   if(id!==evId){
-    evId=id;list=[];editId=null;draftGroups=null;
+    evId=id;list=[];editId=null;draftGroups=null;draftEvId=null;
     if(unsub){unsub();unsub=null}
     $("formcard").dataset.sig="";delete $("formcard").dataset.busy;
     $("keyalert").classList.add("hide");
-    if(id)unsub=F.onSnapshot(sCol(),s=>{list=s.docs.map(d=>({id:d.id,...d.data()}));render()});
+    if(id)unsub=F.onSnapshot(sCol(),s=>{
+      list=s.docs.map(d=>({id:d.id,...d.data()}));
+      if(!cfg?.finalGroups){draftGroups=null} // 未鎖定前，每次名單異動都重新檢視暗號排組
+      render();
+    });
   }
   $("adminbox").dataset.k="";
   render();
@@ -215,7 +255,7 @@ function route(){
 addEventListener("hashchange",route);
 setInterval(render,30000);
 
-// ====== 智慧排組演算法（同組暗號優先 -> 避免今年重複同組 -> 差點相近） ======
+// ====== 智慧排組演算法 ======
 async function getYearPairCounts(excludeEvId=null){
   const counts=new Map();
   const addPair=(a,b)=>{
@@ -223,7 +263,7 @@ async function getYearPairCounts(excludeEvId=null){
     const k=[a.trim(),b.trim()].sort().join("||");
     counts.set(k,(counts.get(k)||0)+1);
   };
-  const yrEvents=events.filter(e=>e.id!==excludeEvId&&tm(e,"dateTs")&&new Date(tm(e,"dateTs")).getFullYear()===curYear);
+  const yrEvents=events.filter(e=>e.id!==excludeEvId&&getEventDateMs(e)&&new Date(getEventDateMs(e)).getFullYear()===curYear);
   for(const ev of yrEvents){
     const snap=await F.getDocs(sCol(ev.id));
     const evList=sorted(snap.docs.map(d=>({id:d.id,...d.data()})));
@@ -253,7 +293,6 @@ function basicGroup(arr,size=4){
 }
 
 function smartGroup(arr,pairCounts,size=4){
-  // 1. 先將有填同組暗號的人成組
   const codedMap=new Map(),singles=[];
   arr.forEach(p=>{
     const c=(p.code||"").trim().toLowerCase();
@@ -263,7 +302,6 @@ function smartGroup(arr,pairCounts,size=4){
   const gs=[];
   codedMap.forEach(a=>{for(let i=0;i<a.length;i+=size)gs.push(a.slice(i,i+size))});
 
-  // 2. 依差點排序未指定同組者，減少差點落差
   singles.sort((a,b)=>{
     const ha=getHcp(a),hb=getHcp(b);
     if(ha===null&&hb===null)return 0;
@@ -284,7 +322,6 @@ function smartGroup(arr,pairCounts,size=4){
     return Math.abs(hp-avg);
   };
 
-  // 3. 逐一將未指定同組者放入「同組次數最少＋差點最接近」且未滿 4 人的組別
   singles.forEach(p=>{
     let bestIdx=-1,bestScore=Infinity;
     gs.forEach((g,idx)=>{
@@ -304,14 +341,13 @@ function resolveGroups(okList){
     const byId=new Map(okList.map(p=>[p.id,p]));
     const used=new Set();
     const gs=cfg.finalGroups.map(g=>{
-      const members=g.memberIds.map(id=>{const p=byId.get(id);if(p)used.add(id);return p}).filter(Boolean);
-      return members;
+      return g.memberIds.map(id=>{const p=byId.get(id);if(p)used.add(id);return p}).filter(Boolean);
     }).filter(g=>g.length);
-    // 若有新增正取尚未放入鎖定分組，自動附在最後
     const rem=okList.filter(p=>!used.has(p.id));
     if(rem.length)gs.push(...basicGroup(rem));
     return{gs,locked:true};
   }
+  // 每次都重新檢視最新同組暗號進行排組
   return{gs:basicGroup([...okList]),locked:false};
 }
 
@@ -325,54 +361,75 @@ function render(){
 }
 
 function renderHome(){
-  const up=events.filter(e=>state(e)[1]>0).sort((a,b)=>tm(a,"dateTs")-tm(b,"dateTs"));
+  const up=events.filter(e=>state(e)[1]>0).sort((a,b)=>getEventDateMs(a)-getEventDateMs(b));
   $("evlist").innerHTML=up.map(e=>{
     const[st,k]=state(e);
+    const tStr=formatTimeSummary(e);
     return `<div class="card">
       <a href="#e/${e.id}" style="text-decoration:none;color:inherit;display:block">
         <b>${esc(e.title)}</b>
-        <div class="mu">${esc(e.date)}${e.venue?"・"+esc(e.venue):""}${e.time?"・"+esc(e.time):""}</div>
+        <div class="mu">${esc(e.date||"日期未定")}${e.venue?"・"+esc(e.venue):""}${tStr?"・"+esc(tStr):""}</div>
         <div class="${k===2?"":"warn"}" style="font-size:14px;margin-top:2px">${st}${k===2?"，點此進入報名 →":""}</div>
       </a>
       <div style="margin-top:6px">${calButtonsHtml(e)}</div>
     </div>`;
   }).join("")||'<div class="card mu">目前沒有開放或即將開放的球敘</div>';
 
-  // 今年度所有已安排場次總覽
-  const yrAll=events.filter(e=>tm(e,"dateTs")&&new Date(tm(e,"dateTs")).getFullYear()===curYear)
-    .sort((a,b)=>tm(a,"dateTs")-tm(b,"dateTs"));
-  $("yrsched").innerHTML=`<h2>${curYear} 年度球敘賽程總覽</h2>`+(yrAll.length?
+  const years=[...new Set(events.map(e=>{const ms=getEventDateMs(e);return ms?new Date(ms).getFullYear():null}).filter(Boolean))].sort((a,b)=>a-b);
+  const allSorted=[...events].sort((a,b)=>getEventDateMs(a)-getEventDateMs(b));
+  const filtered=schedYear==="all"?allSorted:allSorted.filter(e=>{
+    const ms=getEventDateMs(e);
+    return ms&&new Date(ms).getFullYear()===Number(schedYear);
+  });
+
+  const filterBar=years.length>1?`<div class="row" style="margin-bottom:6px">
+    <button type="button" class="s ${schedYear==="all"?"p":""}" data-sy="all">全部 (${allSorted.length})</button>
+    ${years.map(y=>`<button type="button" class="s ${String(schedYear)===String(y)?"p":""}" data-sy="${y}">${y} 年</button>`).join("")}
+  </div>`:"";
+
+  $("yrsched").innerHTML=`<h2>年度球敘賽程總覽</h2>${filterBar}`+(filtered.length?
     `<div style="overflow-x:auto"><table class="tbl">
-      <thead><tr><th>日期</th><th>場次與球場</th><th>報名狀態</th><th>行事曆</th></tr></thead>
-      <tbody>${yrAll.map(e=>{
+      <thead><tr><th>日期／時間</th><th>場次與球場</th><th>報名狀態</th><th>行事曆</th></tr></thead>
+      <tbody>${filtered.map(e=>{
         const[st,k]=state(e);
+        const tStr=formatTimeSummary(e);
         return `<tr>
-          <td style="white-space:nowrap">${esc(e.date)}<div class="mu">${esc(e.time||"")}</div></td>
-          <td><a href="#e/${e.id}" style="font-weight:600;color:var(--tx)">${esc(e.title)}</a><div class="mu">${esc(e.venue||"")}</div></td>
+          <td style="white-space:nowrap">${esc(e.date||"未定")}${tStr?`<div class="mu">${esc(tStr)}</div>`:""}</td>
+          <td><a href="#e/${e.id}" style="font-weight:600;color:var(--tx)">${esc(e.title||"未命名場次")}</a><div class="mu">${esc(e.venue||"")}</div></td>
           <td><span class="badge ${k===2?"":"warn"}">${st}</span>${e.closesAt?`<div class="mu">截止：${fmt(tm(e,"closesAt"))}</div>`:""}</td>
           <td>${calButtonsHtml(e)}</td>
         </tr>`;
       }).join("")}</tbody>
     </table></div>`
-    :'<div class="mu">尚無本年度賽程資料</div>');
+    :'<div class="mu">資料庫目前尚無賽程資料</div>');
+
+  $("yrsched").querySelectorAll("[data-sy]").forEach(btn=>btn.onclick=()=>{schedYear=btn.dataset.sy;renderHome()});
 }
 
-const line=p=>{
-  const h=getHcp(p);
-  return `${esc(p.name)}<span class="tag">${esc(p.meal)}・${esc(p.gender)}${h!==null?"・差點"+h:""}${p.guest?"・來賓":""}${p.note?"・"+esc(p.note):""}${p.code?" ["+esc(p.code)+"]":""}</span>`;
+// showHcp: 公開名單為 false（不顯示差點），幹部後台為 true
+const line=(p,showHcp=false)=>{
+  const h=showHcp?getHcp(p):null;
+  const isG=members.length?isGuestByName(p.name):!!p.guest;
+  return `${esc(p.name)}<span class="tag">${esc(p.meal)}・${esc(p.gender)}${h!==null?"・差點"+h:""}${isG?"・來賓":""}${p.note?"・"+esc(p.note):""}${p.code?" ["+esc(p.code)+"]":""}</span>`;
 };
 const admBtns=id=>` <button class="s" data-e="${id}">改</button> <button class="s d" data-d="${id}">刪</button>`;
 
 function renderEvent(){
-  if(!cfg){$("title").textContent="找不到這場球敘";$("info").textContent="";$("evcal").innerHTML="";$("status").innerHTML="";$("formcard").classList.add("hide");return}
+  if(!cfg){$("title").textContent="找不到這場球敘";$("info").innerHTML="";$("evcal").innerHTML="";$("status").innerHTML="";$("formcard").classList.add("hide");return}
   $("title").textContent=cfg.title||"球敘報名";
-  const infoLines=["date","venue","time","fee"].map(k=>cfg[k]?`${{date:"日期",venue:"球場",time:"時間",fee:"球資"}[k]}：${esc(cfg[k])}`:"").filter(Boolean);
-  if(cfg.closesAt)infoLines.push(`報名截止：${fmt(tm(cfg,"closesAt"))}`);
-  $("info").innerHTML=infoLines.join("<br>");
+  const gridItems=[];
+  if(cfg.date)gridItems.push(`<div>📅 日期：<b>${esc(cfg.date)}</b></div>`);
+  if(cfg.venue)gridItems.push(`<div>⛳ 球場：<b>${esc(cfg.venue)}</b></div>`);
+  if(cfg.checkinTime)gridItems.push(`<div>🕒 報到時間：<b>${esc(cfg.checkinTime)}</b></div>`);
+  if(cfg.teeTime)gridItems.push(`<div>🏌️ 開球時間：<b>${esc(cfg.teeTime)}</b></div>`);
+  if(!cfg.checkinTime&&!cfg.teeTime&&cfg.time)gridItems.push(`<div>🕒 時間：<b>${esc(cfg.time)}</b></div>`);
+  if(cfg.fee)gridItems.push(`<div>💰 球資：<b>${esc(cfg.fee)}</b></div>`);
+  if(cfg.closesAt)gridItems.push(`<div>⏳ 報名截止：<b>${fmt(tm(cfg,"closesAt"))}</b></div>`);
+  $("info").innerHTML=gridItems.join("");
   $("evcal").innerHTML=calButtonsHtml(cfg);
 
   const all=sorted(),cap=+cfg.capacity||64,w=Math.max(0,all.length-cap),st=state(cfg);
-  $("status").innerHTML=`<span>正取 <b>${Math.min(all.length,cap)}</b>/${cap}</span><span>候補 <b>${w}</b></span><span>用餐 <b>${all.slice(0,cap).filter(p=>p.meal==="餐").length}</b></span>`+(st[1]===2?"":`<span class="warn">${st[0]}</span>`);
+  $("status").innerHTML=`<span>正取 <b>${Math.min(all.length,cap)}</b>/${cap}</span><span>候補 <b>${w}</b></span><span>用餐 <b>${all.slice(0,cap).filter(p=>p.meal==="餐").length}</b></span>`+(st[1]===2?"":`<span style="background:rgba(255,255,255,.2);padding:2px 8px;border-radius:6px">${st[0]}</span>`);
 
   renderForm();
   renderMineBox();
@@ -383,12 +440,13 @@ function renderLists(){
   const all=sorted(),cap=+cfg.capacity||64,ok=all.slice(0,cap),wait=all.slice(cap);
   const canSelfEdit=id=>isAdmin||(!isClosed(cfg)&&((user&&list.find(x=>x.id===id)?.owner===user.uid)||verifiedIds.has(id)));
 
-  $("v1").innerHTML=(ok.length?`<ol>${ok.map(p=>`<li>${line(p)}${canSelfEdit(p.id)?admBtns(p.id):""}</li>`).join("")}</ol>`:'<div class="mu">還沒有人報名</div>')+
-    (wait.length?`<h3 style="margin-top:12px">候補名單</h3><ol start="${cap+1}">${wait.map(p=>`<li>${line(p)}${canSelfEdit(p.id)?admBtns(p.id):""}</li>`).join("")}</ol>`:"");
+  // 公開名單不顯示差點 (showHcp = false)
+  $("v1").innerHTML=(ok.length?`<ol>${ok.map(p=>`<li>${line(p,false)}${canSelfEdit(p.id)?admBtns(p.id):""}</li>`).join("")}</ol>`:'<div class="mu">還沒有人報名</div>')+
+    (wait.length?`<h3 style="margin-top:12px">候補名單</h3><ol start="${cap+1}">${wait.map(p=>`<li>${line(p,false)}${canSelfEdit(p.id)?admBtns(p.id):""}</li>`).join("")}</ol>`:"");
 
   const{gs,locked}=resolveGroups(ok);
   $("v2").innerHTML=(locked?'<div class="mu" style="margin-bottom:6px">★ 幹部已鎖定最終分組</div>':'')+
-    (gs.length?gs.map((g,i)=>`<div class="g"><b>第 ${i+1} 組</b>（${g.length} 人）<br>${g.map(p=>line(p)).join("<br>")}</div>`).join(""):'<div class="mu">尚無分組</div>');
+    (gs.length?gs.map((g,i)=>`<div class="g"><b>第 ${i+1} 組</b>（${g.length} 人）<br>${g.map(p=>line(p,false)).join("<br>")}</div>`).join(""):'<div class="mu">尚無分組</div>');
 
   $("t1").className=tab===1?"on":"";$("t2").className=tab===2?"on":"";
   $("v1").classList.toggle("hide",tab!==1);$("v2").classList.toggle("hide",tab!==2);
@@ -396,44 +454,55 @@ function renderLists(){
 $("t1").onclick=()=>{tab=1;if(cfg)renderLists()};
 $("t2").onclick=()=>{tab=2;if(cfg)renderLists()};
 
-// ====== 報名表單（支援多筆獨立/同組選擇、差點帶入、自訂或自動金鑰、前次資料帶入） ======
+// ====== 報名表單 ======
 function personCardHtml(idx,p={},isEdit=false){
   const isFirst=idx===0;
   return `<div class="pcard r" data-idx="${idx}">
     <div class="row" style="justify-content:space-between">
-      <b>${isEdit?"修改資料":`第 ${idx+1} 位報名者`}</b>
+      <div><b>${isEdit?"修改資料":`第 ${idx+1} 位報名者`}</b> <span class="mstatus"></span></div>
       ${!isFirst&&!isEdit?`<button type="button" class="s d rm-row">移除</button>`:""}
     </div>
     <div class="row">
-      <input type="text" class="n" placeholder="姓名（必填）" maxlength="20" value="${esc(p.name)}" style="flex:1 1 120px">
-      <input type="number" step="0.1" class="hcp" placeholder="差點（自動帶入或選填）" value="${p.handicap??""}" style="width:155px">
+      <input type="text" class="n" placeholder="姓名（必填）" maxlength="20" value="${esc(p.name)}" style="flex:1 1 130px">
+      <input type="number" step="0.1" class="hcp" placeholder="差點（選填，僅後台可見）" value="${p.handicap??""}" style="width:175px">
     </div>
     <div class="row">
       <select class="m"><option ${p.meal==="餐"?"selected":""}>餐</option><option ${p.meal==="不餐"?"selected":""}>不餐</option></select>
       <select class="x"><option ${p.gender==="男"?"selected":""}>男</option><option ${p.gender==="女"?"selected":""}>女</option></select>
-      <label><input type="checkbox" class="gu" ${p.guest?"checked":""}> 來賓</label>
-      <input type="text" class="nt" placeholder="備註（素食等）" maxlength="40" value="${esc(p.note)}" style="flex:1 1 130px">
+      <input type="text" class="nt" placeholder="備註（素食等）" maxlength="40" value="${esc(p.note)}" style="flex:1 1 150px">
     </div>
     <div class="row">
       ${!isFirst&&!isEdit?`<label><input type="checkbox" class="sameg" checked> 與第一位同組</label>`:""}
-      <input type="text" class="cd" placeholder="${isFirst||isEdit?"同組暗號（想同組填一樣，可留空）":"若不同組可填其他暗號或留空"}" maxlength="20" value="${esc(p.code)}" style="flex:1 1 180px" ${!isFirst&&!isEdit?"disabled":""}>
+      <input type="text" class="cd" placeholder="${isFirst||isEdit?"同組暗號（選填）":"別組暗號（選填）"}" maxlength="20" value="${esc(p.code)}" style="flex:1 1 130px" ${!isFirst&&!isEdit?"disabled":""}>
+      ${!isEdit?`<input type="text" class="ukey" placeholder="自訂修改金鑰（留空自動產生）" maxlength="12" style="flex:1 1 165px">`:""}
     </div>
-    ${!isEdit?`<div class="row">
-      <input type="text" class="ukey" placeholder="自訂修改金鑰（選填，留空則由系統自動產生）" maxlength="12" style="flex:1 1 220px">
-    </div>`:""}
     <div class="err rerr"></div>
   </div>`;
 }
 
+function updateMemberBadge(r){
+  const name=r.querySelector(".n").value.trim();
+  const stEl=r.querySelector(".mstatus");
+  const hcpIn=r.querySelector(".hcp");
+  if(!name){stEl.innerHTML="";return}
+  const m=getMember(name);
+  if(m){
+    stEl.innerHTML=`<span class="badge" style="color:var(--ac)">✓ 社員</span>`;
+    if(hcpIn.value===""&&m.handicap!==undefined&&m.handicap!==null)hcpIn.value=m.handicap;
+  }else if(members.length){
+    stEl.innerHTML=`<span class="badge warn">來賓</span>`;
+  }else{
+    stEl.innerHTML="";
+  }
+}
+
 function bindRowEvents(container){
-  container.querySelectorAll(".r").forEach((r,idx)=>{
-    const nameIn=r.querySelector(".n"),hcpIn=r.querySelector(".hcp");
-    nameIn.onblur=()=>{
-      if(hcpIn.value===""&&nameIn.value.trim()){
-        const m=getMember(nameIn.value.trim());
-        if(m&&m.handicap!==undefined&&m.handicap!==null)hcpIn.value=m.handicap;
-      }
-    };
+  container.querySelectorAll(".r").forEach((r)=>{
+    const nameIn=r.querySelector(".n");
+    updateMemberBadge(r);
+    nameIn.oninput=()=>updateMemberBadge(r);
+    nameIn.onblur=()=>updateMemberBadge(r);
+
     const sameChk=r.querySelector(".sameg"),cdIn=r.querySelector(".cd");
     if(sameChk){
       sameChk.onchange=()=>{
@@ -473,9 +542,7 @@ function renderForm(){
   card.innerHTML=`<h2>${p?"修改報名資料":"我要報名"}</h2>
     ${closed&&isAdmin?'<div class="warn">（目前已過截止時間，正以幹部權限操作）</div>':""}
     ${!p?`<div class="pcard" style="margin-bottom:10px">
-      <div class="row">
-        <span class="mu">曾報名過？輸入姓名與金鑰可自動帶入上次設定：</span>
-      </div>
+      <div class="row"><span class="mu">曾報名過？輸入姓名與金鑰可自動帶入上次設定：</span></div>
       <div class="row">
         <input type="text" id="pf_name" placeholder="姓名" style="width:120px">
         <input type="text" id="pf_key" placeholder="個人金鑰" style="width:120px">
@@ -510,7 +577,7 @@ async function prefillFromPast(){
   if(!name||!key){$("pf_msg").textContent="請輸入姓名與金鑰";return}
   $("pf_msg").textContent="查詢中...";
   const targetHash=await sha256(normKey(name,key));
-  const sortedEvs=[...events].sort((a,b)=>tm(b,"dateTs")-tm(a,"dateTs"));
+  const sortedEvs=[...events].sort((a,b)=>getEventDateMs(b)-getEventDateMs(a));
   for(const ev of sortedEvs){
     const snap=await F.getDocs(sCol(ev.id));
     const found=snap.docs.map(d=>d.data()).find(d=>d.name.trim()===name&&d.keyHash===targetHash);
@@ -519,11 +586,11 @@ async function prefillFromPast(){
       r0.querySelector(".n").value=found.name;
       r0.querySelector(".m").value=found.meal||"餐";
       r0.querySelector(".x").value=found.gender||"男";
-      r0.querySelector(".gu").checked=!!found.guest;
       r0.querySelector(".nt").value=found.note||"";
       r0.querySelector(".ukey").value=key;
       const m=getMember(name);
       r0.querySelector(".hcp").value=m&&m.handicap!==undefined?m.handicap:(found.handicap??"");
+      updateMemberBadge(r0);
       $("pf_msg").textContent=`已帶入「${ev.title}」的報名設定！`;
       return;
     }
@@ -536,7 +603,6 @@ async function submit(){
   rowEls.forEach(r=>{r.classList.remove("dup");r.querySelector(".rerr").textContent=""});
   $("fmsg").textContent="";
 
-  // 處理同組暗號邏輯（若第2位以後勾選「與第一位同組」，自動共用第一位暗號或產生一組批次暗號）
   const firstCodeEl=rowEls[0]?.querySelector(".cd");
   const hasSameChecked=rowEls.slice(1).some(r=>r.querySelector(".sameg")?.checked);
   let sharedCode=firstCodeEl?firstCodeEl.value.trim():"";
@@ -556,13 +622,12 @@ async function submit(){
     const handicap=hcpRaw===""?null:Number(hcpRaw);
     const meal=r.querySelector(".m").value;
     const gender=r.querySelector(".x").value;
-    const guest=r.querySelector(".gu").checked;
+    const guest=isGuestByName(name);
     const note=r.querySelector(".nt").value.trim();
     let code="";
     if(i===0||editId)code=sharedCode||r.querySelector(".cd").value.trim();
     else code=r.querySelector(".sameg")?.checked?sharedCode:r.querySelector(".cd").value.trim();
 
-    // 嚴格阻擋重複報名檢查（比對本場現有名單 + 本次批次名單）
     const existsInList=list.some(x=>x.id!==editId&&x.name.trim().toLowerCase()===name.toLowerCase());
     const existsInBatch=batchNames.has(name.toLowerCase());
     if(existsInList||existsInBatch){
@@ -597,17 +662,16 @@ async function submit(){
         b.set(F.doc(sCol()),{...docData,keyHash,owner:user.uid,createdAt:F.serverTimestamp()});
       }
       await b.commit();
-      // 顯示金鑰提醒視窗
       const ka=$("keyalert");
       ka.classList.remove("hide");
       ka.innerHTML=`<b>✅ 報名成功！請務必截圖或記住以下修改金鑰：</b>
-        <div class="mu">日後若換手機、用不同瀏覽器修改本場報名，或報名下一場自動帶入資料，皆需使用「姓名＋金鑰」。</div>
-        <ul style="margin:6px 0;padding-left:20px">${issuedKeys.map(k=>`<li><b>${esc(k.name)}</b>：金鑰 <code style="font-size:16px;font-weight:bold;padding:1px 6px;background:var(--card);border-radius:4px">${esc(k.key)}</code></li>`).join("")}</ul>
-        <button type="button" class="s" id="copykeys">一鍵複製金鑰</button>`;
-      $("copykeys").onclick=async()=>{
-        const txt=issuedKeys.map(k=>`${k.name} 修改金鑰：${k.key}`).join("\n");
-        try{await navigator.clipboard.writeText(txt);$("copykeys").textContent="已複製！"}catch{prompt("請手動複製",txt)}
-      };
+        <div class="mu">日後若換手機、修改本場報名，或報名下一場自動帶入資料，皆需使用「姓名＋金鑰」。</div>
+        <ul style="margin:6px 0;padding-left:20px">${issuedKeys.map((k,idx)=>`<li><b>${esc(k.name)}</b>：金鑰 <code style="font-size:16px;font-weight:bold;padding:1px 6px;background:var(--card);border-radius:4px">${esc(k.key)}</code> <button type="button" class="s copy-one" data-ktxt="${esc(k.key)}">複製</button></li>`).join("")}</ul>`;
+      ka.querySelectorAll(".copy-one").forEach(btn=>{
+        btn.onclick=async()=>{
+          try{await navigator.clipboard.writeText(btn.dataset.ktxt);btn.textContent="已複製"}catch{prompt("請手動複製",btn.dataset.ktxt)}
+        };
+      });
       ka.scrollIntoView({behavior:"smooth"});
     }
     delete $("formcard").dataset.busy;$("formcard").dataset.sig="";render();
@@ -635,7 +699,7 @@ function renderMineBox(){
     </div>`;
   }
   if(mine.length){
-    html+=`<ol style="margin-top:8px">${mine.map(p=>`<li>${line(p)}${!closed||isAdmin?` <button class="s" data-e="${p.id}">修改</button> <button class="s d" data-d="${p.id}">取消報名</button>`:""}</li>`).join("")}</ol>`;
+    html+=`<ol style="margin-top:8px">${mine.map(p=>`<li>${line(p,false)}${!closed||isAdmin?` <button class="s" data-e="${p.id}">修改</button> <button class="s d" data-d="${p.id}">取消報名</button>`:""}</li>`).join("")}</ol>`;
   }else if(!closed){
     html+=`<div class="mu">目前無本機待管理名單；若在其他裝置報名，請在上方輸入「姓名＋金鑰」叫出修改。</div>`;
   }
@@ -649,7 +713,6 @@ function renderMineBox(){
       const matched=list.filter(p=>p.name.trim()===name&&p.keyHash===targetHash);
       if(!matched.length){$("vk_msg").textContent="姓名或金鑰不符，請重新確認";return}
       matched.forEach(p=>verifiedIds.add(p.id));
-      // 同步將目前裝置綁定為 owner，方便後續直接修改或刪除
       for(const p of matched){
         if(user&&p.owner!==user.uid){
           try{await F.updateDoc(F.doc(sCol(),p.id),{owner:user.uid,keyHash:p.keyHash})}catch{}
@@ -676,8 +739,13 @@ document.addEventListener("click",async e=>{
 $("copy").onclick=async()=>{
   if(!cfg)return;
   const cap=+cfg.capacity||64,all=sorted();
-  const L=p=>`${p.name}/${p.meal}/${p.gender}${p.guest?"/來賓":""}${p.code?" "+p.code:""}${p.note?"（"+p.note+"）":""}`;
-  const txt=`${cfg.title||""}\n日期：${cfg.date||""}\n球場：${cfg.venue||""}\n---------------------\n`+
+  const L=p=>`${p.name}/${p.meal}/${p.gender}${(members.length?isGuestByName(p.name):p.guest)?"/來賓":""}${p.code?" "+p.code:""}${p.note?"（"+p.note+"）":""}`;
+  const timeLines=[];
+  if(cfg.checkinTime)timeLines.push(`報到時間：${cfg.checkinTime}`);
+  if(cfg.teeTime)timeLines.push(`開球時間：${cfg.teeTime}`);
+  if(!timeLines.length&&cfg.time)timeLines.push(`時間：${cfg.time}`);
+
+  const txt=`${cfg.title||""}\n日期：${cfg.date||""}\n球場：${cfg.venue||""}${timeLines.length?"\n"+timeLines.join("\n"):""}\n---------------------\n`+
     all.slice(0,cap).map((p,i)=>`${i+1}. ${L(p)}`).join("\n")+
     (all.length>cap?"\n\n候補\n"+all.slice(cap).map((p,i)=>`${i+1}. ${L(p)}`).join("\n"):"")+
     `\n\n報名連結：${location.href.split("#")[0]}#e/${evId}`;
@@ -718,13 +786,15 @@ function renderAdmin(){
   <div class="tabs">
     <button class="${adminTab==="event"?"on":""}" data-atab="event">${evId?"編輯本場活動":"新增球敘活動"}</button>
     ${evId?`<button class="${adminTab==="groups"?"on":""}" data-atab="groups">分組調整與鎖定</button>`:""}
-    <button class="${adminTab==="members"?"on":""}" data-atab="members">社員差點表</button>
+    ${evId?`<button class="${adminTab==="scores"?"on":""}" data-atab="scores">成績與差點結算</button>`:""}
+    <button class="${adminTab==="members"?"on":""}" data-atab="members">社員名冊與差點表</button>
     <button class="${adminTab==="stats"?"on":""}" data-atab="stats">年度／歷年統計</button>
   </div>`;
 
   let bodyHtml="";
   if(adminTab==="event")bodyHtml=renderAdminEventForm();
   else if(adminTab==="groups"&&evId)bodyHtml=renderAdminGroups();
+  else if(adminTab==="scores"&&evId)bodyHtml=renderAdminScores();
   else if(adminTab==="members")bodyHtml=renderAdminMembers();
   else if(adminTab==="stats")bodyHtml=renderAdminStats();
 
@@ -734,20 +804,27 @@ function renderAdmin(){
 
   if(adminTab==="event")bindAdminEventForm();
   else if(adminTab==="groups"&&evId)bindAdminGroups();
+  else if(adminTab==="scores"&&evId)bindAdminScores();
   else if(adminTab==="members")bindAdminMembers();
   else if(adminTab==="stats")bindAdminStats();
 }
 
-// 1. 活動建立與編輯（含加開組別調整正取上限、必填截止時間）
+// 1. 活動建立與編輯（固定時間格式 input[type=time]）
 function renderAdminEventForm(){
   if(evId&&!cfg)return'<div class="mu">載入中...</div>';
   const c=evId?cfg:{capacity:64};
   return `<h3>${evId?"編輯此場球敘":"建立新球敘"}</h3>
-    ${[["title","活動名稱（例：2026年12月例賽）"],["venue","球場名稱"],["time","報到／開球時間（例：06:30報到 / 07:00開球）"],["fee","球資說明"]].map(([k,l])=>`<div class="row"><input type="text" data-k="${k}" placeholder="${l}" value="${esc(c[k])}" style="flex:1"></div>`).join("")}
-    <div class="row"><label>活動日期（必填）：<input type="date" id="ad" value="${tl(tm(c,"dateTs")).slice(0,10)}"></label></div>
+    <div class="row"><input type="text" data-k="title" placeholder="活動名稱（例：2027年1月例賽）" value="${esc(c.title)}" style="flex:1"></div>
+    <div class="row"><input type="text" data-k="venue" placeholder="球場名稱" value="${esc(c.venue)}" style="flex:1"></div>
+    <div class="row">
+      <label>報到時間：<input type="time" data-k="checkinTime" value="${esc(c.checkinTime||"06:30")}"></label>
+      <label>開球時間：<input type="time" data-k="teeTime" value="${esc(c.teeTime||"07:00")}"></label>
+    </div>
+    <div class="row"><input type="text" data-k="fee" placeholder="球資說明" value="${esc(c.fee)}" style="flex:1"></div>
+    <div class="row"><label>活動日期（必填）：<input type="date" id="ad" value="${tl(getEventDateMs(c)).slice(0,10)}"></label></div>
     <div class="row"><label>開放報名時間（必填）：<input type="datetime-local" id="ao" value="${tl(tm(c,"opensAt"))}"></label></div>
     <div class="row"><label>截止報名時間（必填）：<input type="datetime-local" id="acl" value="${tl(tm(c,"closesAt"))}"></label></div>
-    <div class="row"><label>正取人數上限（球場加開組別時可直接調高）：<input type="number" id="ac" value="${c.capacity||64}" style="width:85px"></label></div>
+    <div class="row"><label>正取人數上限（加開組別時可直接調高）：<input type="number" id="ac" value="${c.capacity||64}" style="width:85px"></label></div>
     <div class="row">
       <button id="as" class="p">${evId?"儲存活動設定":"建立活動"}</button>
       ${evId?'<button id="adel" class="d">刪除此活動</button>':""}
@@ -758,6 +835,7 @@ function bindAdminEventForm(){
   $("as").onclick=async()=>{
     const d=evId?{...cfg}:{};
     delete d.id;
+    delete d.time;
     $("adminbox").querySelectorAll("[data-k]").forEach(i=>d[i.dataset.k]=i.value.trim());
     if(!d.title||!$("ad").value||!$("ao").value||!$("acl").value){
       $("am").textContent="請完整填寫：活動名稱、活動日期、開放時間、截止報名時間";return;
@@ -785,27 +863,28 @@ function bindAdminEventForm(){
   };
 }
 
-// 2. 智慧排組、手動微調組別與鎖定最終分組
+// 2. 智慧排組、手動微調組別與鎖定最終分組（幹部後台可看到差點）
 function renderAdminGroups(){
   const cap=+cfg.capacity||64,ok=sorted().slice(0,cap);
-  if(!draftGroups){
+  if(!draftGroups||draftEvId!==evId){
     draftGroups=resolveGroups(ok).gs;
+    draftEvId=evId;
   }
   const totalGroups=Math.max(draftGroups.length+1,Math.ceil(ok.length/4));
   const opts=Array.from({length:totalGroups},(_,i)=>`<option value="${i}">第 ${i+1} 組</option>`).join("");
 
   return `<h3>分組調整與鎖定（正取 ${ok.length} 人）</h3>
-    <div class="mu">系統智慧排組會優先保留「同組暗號」，其餘人員會避開「今年已同組過的球友」並讓「差點相近」的人同組。</div>
+    <div class="mu">未鎖定前，系統每次都會依報名者最新「同組暗號」即時重排；執行智慧排組或手動微調後，請按「儲存並鎖定最終分組」。</div>
     <div class="row">
       <button type="button" id="g_smart" class="s">執行智慧排組</button>
       <button type="button" id="g_save" class="p">儲存並鎖定最終分組</button>
-      ${cfg.finalGroups?'<button type="button" id="g_unlock" class="s d">解除鎖定</button>':""}
+      ${cfg.finalGroups?'<button type="button" id="g_unlock" class="s d">解除鎖定（恢復依暗號即時重排）</button>':""}
       <span id="g_msg" class="mu"></span>
     </div>
     ${draftGroups.map((g,gi)=>`<div class="g">
       <b>第 ${gi+1} 組</b>（${g.length} 人）
       ${g.map(p=>`<div class="row" style="justify-content:space-between;margin:4px 0">
-        <span>${line(p)}</span>
+        <span>${line(p,true)}</span>
         <select class="gmove" data-pid="${p.id}">${opts.replace(`value="${gi}"`,`value="${gi}" selected`)}</select>
       </div>`).join("")}
     </div>`).join("")}`;
@@ -837,7 +916,7 @@ function bindAdminGroups(){
     const finalGroups=draftGroups.filter(g=>g.length>0).map((g,i)=>({name:`第 ${i+1} 組`,memberIds:g.map(p=>p.id)}));
     try{
       await F.updateDoc(F.doc(evCol,evId),{finalGroups});
-      $("g_msg").textContent="已儲存並鎖定最終分組！統計報表將以此名單計算。";
+      $("g_msg").textContent="已儲存並鎖定最終分組！";
     }catch(e){$("g_msg").textContent="儲存失敗："+e.code}
   };
   if($("g_unlock"))$("g_unlock").onclick=async()=>{
@@ -846,64 +925,224 @@ function bindAdminGroups(){
   };
 }
 
-// 3. 社員固定差點表與差點變化走勢圖
+// 3. 成績登錄與差點結算（自動計算淨桿與建議新差點，同步更新社員差點走勢圖）
+function calcSuggestedHcp(oldHcp,gross){
+  if(oldHcp===null||isNaN(oldHcp))return Math.max(0,Number(((gross-72)*0.8).toFixed(1)));
+  const net=gross-oldHcp;
+  let next=oldHcp;
+  if(net<72)next=oldHcp-(72-net)*0.5;
+  else if(net>75)next=oldHcp+Math.min(2,(net-75)*0.2);
+  return Math.max(0,Number(next.toFixed(1)));
+}
+
+function renderAdminScores(){
+  const cap=+cfg.capacity||64,ok=sorted().slice(0,cap);
+  const{gs}=resolveGroups(ok);
+  const flatPlayers=gs.flat();
+
+  return `<h3>擊球成績登錄與差點結算</h3>
+    <div class="mu">輸入各球友「總桿」後，系統會自動計算淨桿與建議新差點；儲存後將同步更新社員差點走勢圖與年度統計。</div>
+    <div style="overflow-x:auto"><table class="tbl" id="sc_tbl">
+      <thead><tr><th>組別 / 姓名</th><th>賽前差點</th><th>總桿</th><th>淨桿</th><th>結算新差點</th></tr></thead>
+      <tbody>${gs.map((g,gi)=>g.map(p=>{
+        const oldH=getHcp(p);
+        const curScore=p.score??"";
+        const netVal=(curScore!==""&&oldH!==null)?(Number(curScore)-oldH).toFixed(1):"-";
+        const sugH=curScore!==""?calcSuggestedHcp(oldH,Number(curScore)):(oldH??"");
+        return `<tr data-pid="${p.id}" data-pname="${esc(p.name)}" data-oldh="${oldH??""}">
+          <td><span class="badge">第${gi+1}組</span> <b>${esc(p.name)}</b>${isGuestByName(p.name)?' <span class="tag">來賓</span>':""}</td>
+          <td>${oldH!==null?oldH:"-"}</td>
+          <td><input type="number" class="sc-in" value="${curScore}" placeholder="總桿" style="width:75px"></td>
+          <td class="sc-net">${netVal}</td>
+          <td><input type="number" step="0.1" class="sc-newh" value="${sugH}" placeholder="新差點" style="width:80px"></td>
+        </tr>`;
+      }).join("")).join("")||'<tr><td colspan="5" class="mu">尚無下場名單</td></tr>'}</tbody>
+    </table></div>
+    <div class="row" style="margin-top:10px">
+      <button type="button" id="sc_save" class="p">儲存本場成績並更新社員差點</button>
+      <span id="sc_msg" class="warn"></span>
+    </div>`;
+}
+function bindAdminScores(){
+  document.querySelectorAll("#sc_tbl tbody tr").forEach(tr=>{
+    const scIn=tr.querySelector(".sc-in");
+    const netTd=tr.querySelector(".sc-net");
+    const newHIn=tr.querySelector(".sc-newh");
+    const oldH=tr.dataset.oldh===""?null:Number(tr.dataset.oldh);
+    if(!scIn)return;
+    scIn.oninput=()=>{
+      if(scIn.value===""){netTd.textContent="-";return}
+      const g=Number(scIn.value);
+      netTd.textContent=oldH!==null?(g-oldH).toFixed(1):"-";
+      newHIn.value=calcSuggestedHcp(oldH,g);
+    };
+  });
+
+  $("sc_save").onclick=async()=>{
+    const rows=[...document.querySelectorAll("#sc_tbl tbody tr[data-pid]")];
+    const bt=F.writeBatch(db);
+    const evDateStr=tl(getEventDateMs(cfg)).slice(0,10)||new Date().toISOString().slice(0,10);
+    let updatedCount=0;
+
+    for(const tr of rows){
+      const pid=tr.dataset.pid,name=tr.dataset.pname;
+      const scVal=tr.querySelector(".sc-in").value.trim();
+      const newHVal=tr.querySelector(".sc-newh").value.trim();
+      if(scVal==="")continue;
+
+      const score=Number(scVal);
+      const oldH=tr.dataset.oldh===""?null:Number(tr.dataset.oldh);
+      const netScore=oldH!==null?Number((score-oldH).toFixed(1)):null;
+      const newHcp=newHVal!==""?Number(newHVal):null;
+
+      bt.update(F.doc(sCol(),pid),{score,netScore,postHandicap:newHcp});
+      updatedCount++;
+
+      // 若為社員名冊人員且有結算新差點，同步寫入社員差點歷史走勢
+      const m=getMember(name);
+      if(m&&newHcp!==null){
+        const history=Array.isArray(m.history)?[...m.history]:[];
+        const idx=history.findIndex(h=>h.eventId===evId);
+        const entry={date:evDateStr,handicap:newHcp,score,eventId:evId,note:cfg.title||""};
+        if(idx>=0)history[idx]=entry;else history.push(entry);
+        history.sort((a,b)=>a.date.localeCompare(b.date));
+        bt.set(F.doc(memCol,m.id),{...m,handicap:newHcp,history,updatedAt:F.serverTimestamp()});
+      }
+    }
+
+    if(!updatedCount){$("sc_msg").textContent="請先輸入至少一位球友的總桿成績";return}
+    try{
+      await bt.commit();
+      $("sc_msg").textContent=`已儲存 ${updatedCount} 筆成績，並同步更新社員差點！`;
+    }catch(e){$("sc_msg").textContent="儲存失敗："+e.code}
+  };
+}
+
+// 4. 社員名冊與差點表（含批次匯入社員名單 + 自動彙整報名差點 + 走勢圖）
 function renderAdminMembers(){
+  // 將本場報名時輸入的差點同步彙整顯示
+  const signupHcpMap=new Map();
+  list.forEach(p=>{
+    if(p.handicap!==undefined&&p.handicap!==null&&p.handicap!==""){
+      signupHcpMap.set(p.name.trim().toLowerCase(),Number(p.handicap));
+    }
+  });
+
   const sel=members.find(m=>m.name===selMember)||members[0]||null;
   let chartHtml="";
-  if(sel&&Array.isArray(sel.history)&&sel.history.length){
-    const pts=sel.history;
-    const vals=pts.map(x=>Number(x.handicap));
-    const min=Math.min(...vals)-1,max=Math.max(...vals)+1,span=Math.max(1,max-min);
-    const W=520,H=160,pad=28;
-    const coords=pts.map((pt,i)=>{
-      const x=pts.length===1?W/2:pad+(i/(pts.length-1))*(W-pad*2);
-      const y=H-pad-((Number(pt.handicap)-min)/span)*(H-pad*2);
-      return{x,y,...pt};
-    });
-    const poly=coords.map(c=>`${c.x},${c.y}`).join(" ");
-    chartHtml=`<div class="pcard">
-      <b>📈 ${esc(sel.name)} — 差點變化走勢圖（目前差點：${sel.handicap}）</b>
-      <svg viewBox="0 0 ${W} ${H}" style="width:100%;max-height:180px;margin-top:6px;background:var(--card);border-radius:8px;border:1px solid var(--bd)">
-        <polyline fill="none" stroke="var(--ac)" stroke-width="2.5" points="${poly}"/>
-        ${coords.map(c=>`<circle cx="${c.x}" cy="${c.y}" r="4" fill="var(--ac)"/>
-          <text x="${c.x}" y="${c.y-8}" font-size="11" text-anchor="middle" fill="var(--tx)">${c.handicap}</text>
-          <text x="${c.x}" y="${H-8}" font-size="10" text-anchor="middle" fill="var(--mu)">${c.date.slice(5)}</text>`).join("")}
-      </svg>
-      <div class="mu" style="margin-top:4px">歷史紀錄：${pts.map(pt=>`${pt.date} (${pt.handicap}${pt.note?"・"+pt.note:""})`).join(" → ")}</div>
-    </div>`;
+  if(sel){
+    const pts=Array.isArray(sel.history)?[...sel.history]:[];
+    const sHcp=signupHcpMap.get(sel.name.trim().toLowerCase());
+    if(!pts.length&&(sel.handicap!==undefined||sHcp!==undefined)){
+      pts.push({date:new Date().toISOString().slice(0,10),handicap:sel.handicap??sHcp,note:"初始/報名填寫"});
+    }
+    if(pts.length){
+      const vals=pts.map(x=>Number(x.handicap));
+      const min=Math.min(...vals)-1,max=Math.max(...vals)+1,span=Math.max(1,max-min);
+      const W=520,H=160,pad=28;
+      const coords=pts.map((pt,i)=>{
+        const x=pts.length===1?W/2:pad+(i/(pts.length-1))*(W-pad*2);
+        const y=H-pad-((Number(pt.handicap)-min)/span)*(H-pad*2);
+        return{x,y,...pt};
+      });
+      const poly=coords.map(c=>`${c.x},${c.y}`).join(" ");
+      chartHtml=`<div class="pcard">
+        <b>📈 ${esc(sel.name)} — 差點變化走勢圖（目前差點：${sel.handicap??sHcp??"-"}）</b>
+        <svg viewBox="0 0 ${W} ${H}" style="width:100%;max-height:180px;margin-top:6px;background:var(--card);border-radius:8px;border:1px solid var(--bd)">
+          <polyline fill="none" stroke="var(--ac)" stroke-width="2.5" points="${poly}"/>
+          ${coords.map(c=>`<circle cx="${c.x}" cy="${c.y}" r="4" fill="var(--ac)"/>
+            <text x="${c.x}" y="${c.y-8}" font-size="11" text-anchor="middle" fill="var(--tx)">${c.handicap}</text>
+            <text x="${c.x}" y="${H-8}" font-size="10" text-anchor="middle" fill="var(--mu)">${c.date.slice(5)}</text>`).join("")}
+        </svg>
+        <div class="mu" style="margin-top:4px">歷史紀錄：${pts.map(pt=>`${pt.date} (${pt.handicap}${pt.score?"・總桿"+pt.score:""}${pt.note?"・"+pt.note:""})`).join(" → ")}</div>
+      </div>`;
+    }
   }
 
-  return `<h3>社員固定差點表（共 ${members.length} 人）</h3>
+  return `<h3>社員名冊與差點表（共 ${members.length} 位社員）</h3>
+    <div class="mu">此名冊用於前台自動判斷「社員／來賓」，並記錄各社員差點變化。</div>
+
+    <div class="pcard">
+      <b>📥 批次匯入社員名單（支援 Excel 複製貼上 或 上傳 CSV 檔）</b>
+      <div class="mu">每行一位，格式：<code>姓名</code> 或 <code>姓名,差點</code>（直接從 Excel 選取姓名與差點兩欄複製貼上即可）</div>
+      <textarea id="m_bulk" rows="3" placeholder="王小明,18.5&#10;陳大華,24&#10;林美玲" style="width:100%;margin-top:6px"></textarea>
+      <div class="row">
+        <input type="file" id="m_csv" accept=".csv,.txt" style="font-size:13px">
+        <button type="button" id="m_import" class="p">批次匯入名冊</button>
+        <span id="m_imsg" class="warn"></span>
+      </div>
+    </div>
+
     <div class="row">
-      <input type="text" id="mn" placeholder="社員姓名" style="width:120px">
-      <input type="number" step="0.1" id="mh" placeholder="最新差點" style="width:100px">
+      <input type="text" id="mn" placeholder="單筆新增/修改姓名" style="width:140px">
+      <input type="number" step="0.1" id="mh" placeholder="差點（可空）" style="width:110px">
       <input type="date" id="mdate" value="${new Date().toISOString().slice(0,10)}">
-      <input type="text" id="mnote" placeholder="備註（例：12月例賽調整）" style="flex:1 1 130px">
-      <button type="button" id="madd" class="p">新增 / 更新差點</button>
+      <input type="text" id="mnote" placeholder="備註" style="flex:1 1 110px">
+      <button type="button" id="madd" class="s p">新增 / 更新</button>
     </div>
     ${chartHtml}
     <div style="overflow-x:auto"><table class="tbl">
       <thead><tr><th>姓名</th><th>目前差點</th><th>更新日期</th><th>操作</th></tr></thead>
-      <tbody>${members.map(m=>`<tr>
-        <td><b>${esc(m.name)}</b></td>
-        <td>${m.handicap}</td>
-        <td class="mu">${m.history?.length?m.history[m.history.length-1].date:"-"}</td>
-        <td>
-          <button type="button" class="s" data-mview="${esc(m.name)}">走勢圖</button>
-          <button type="button" class="s" data-medit="${esc(m.name)}" data-mhcp="${m.handicap}">帶入修改</button>
-          <button type="button" class="s d" data-mdel="${m.id}">刪</button>
-        </td>
-      </tr>`).join("")||'<tr><td colspan="4" class="mu">尚無社員差點資料</td></tr>'}</tbody>
+      <tbody>${members.map(m=>{
+        const sHcp=signupHcpMap.get(m.name.trim().toLowerCase());
+        const dispHcp=m.handicap!==undefined&&m.handicap!==null?m.handicap:(sHcp!==undefined?`${sHcp} (報名填寫)`:"未設定");
+        return `<tr>
+          <td><b>${esc(m.name)}</b></td>
+          <td>${dispHcp}</td>
+          <td class="mu">${m.history?.length?m.history[m.history.length-1].date:"-"}</td>
+          <td>
+            <button type="button" class="s" data-mview="${esc(m.name)}">走勢圖</button>
+            <button type="button" class="s" data-medit="${esc(m.name)}" data-mhcp="${m.handicap??sHcp??""}">修改</button>
+            <button type="button" class="s d" data-mdel="${m.id}">刪</button>
+          </td>
+        </tr>`;
+      }).join("")||'<tr><td colspan="4" class="mu">尚無社員資料，請使用上方批次匯入或單筆新增</td></tr>'}</tbody>
     </table></div>`;
 }
 function bindAdminMembers(){
+  $("m_csv").onchange=async e=>{
+    const f=e.target.files?.[0];if(!f)return;
+    $("m_bulk").value=await f.text();
+  };
+  $("m_import").onclick=async()=>{
+    const raw=$("m_bulk").value.trim();
+    if(!raw){$("m_imsg").textContent="請先貼上名單或選擇 CSV 檔";return}
+    const lines=raw.split(/\r?\n/).map(l=>l.trim()).filter(Boolean);
+    const bt=F.writeBatch(db);
+    const today=new Date().toISOString().slice(0,10);
+    let cnt=0;
+    for(const line of lines){
+      const parts=line.split(/[\t,，]+/).map(s=>s.trim());
+      const name=parts[0];
+      if(!name||name==="姓名")continue;
+      const hcp=(parts[1]!==undefined&&parts[1]!==""&&!isNaN(Number(parts[1])))?Number(parts[1]):null;
+      const existing=getMember(name);
+      const docId=existing?existing.id:encodeURIComponent(name);
+      const history=existing&&Array.isArray(existing.history)?[...existing.history]:[];
+      if(hcp!==null&&(!existing||existing.handicap!==hcp)){
+        history.push({date:today,handicap:hcp,note:"名冊匯入"});
+      }
+      const finalHcp=hcp!==null?hcp:(existing?.handicap??null);
+      bt.set(F.doc(memCol,docId),{name,handicap:finalHcp,history,updatedAt:F.serverTimestamp()});
+      cnt++;
+    }
+    try{
+      await bt.commit();
+      $("m_bulk").value="";
+      $("m_imsg").textContent=`成功匯入 ${cnt} 位社員資料！`;
+    }catch(e){$("m_imsg").textContent="匯入失敗："+e.code}
+  };
+
   $("madd").onclick=async()=>{
-    const name=$("mn").value.trim(),hcp=Number($("mh").value),date=$("mdate").value,note=$("mnote").value.trim();
-    if(!name||isNaN(hcp)||$("mh").value===""){alert("請輸入社員姓名與差點數字");return}
+    const name=$("mn").value.trim(),hcpRaw=$("mh").value.trim(),date=$("mdate").value,note=$("mnote").value.trim();
+    if(!name){alert("請輸入社員姓名");return}
+    const hcp=hcpRaw===""?null:Number(hcpRaw);
     const existing=getMember(name);
     const history=existing&&Array.isArray(existing.history)?[...existing.history]:[];
-    history.push({date,handicap:hcp,note});
-    history.sort((a,b)=>a.date.localeCompare(b.date));
+    if(hcp!==null){
+      history.push({date,handicap:hcp,note});
+      history.sort((a,b)=>a.date.localeCompare(b.date));
+    }
     const docId=existing?existing.id:encodeURIComponent(name);
     await F.setDoc(F.doc(memCol,docId),{name,handicap:hcp,history,updatedAt:F.serverTimestamp()});
     selMember=name;$("adminbox").dataset.k="";renderAdmin();
@@ -911,17 +1150,17 @@ function bindAdminMembers(){
   document.querySelectorAll("[data-mview]").forEach(btn=>btn.onclick=()=>{selMember=btn.dataset.mview;$("adminbox").dataset.k="";renderAdmin()});
   document.querySelectorAll("[data-medit]").forEach(btn=>btn.onclick=()=>{$("mn").value=btn.dataset.medit;$("mh").value=btn.dataset.mhcp;$("mn").focus()});
   document.querySelectorAll("[data-mdel]").forEach(btn=>btn.onclick=async()=>{
-    if(confirm("確定刪除此社員的差點紀錄？"))await F.deleteDoc(F.doc(memCol,btn.dataset.mdel));
+    if(confirm("確定刪除此社員資料？"))await F.deleteDoc(F.doc(memCol,btn.dataset.mdel));
   });
 }
 
-// 4. 年度與歷年參加場次、同組球友統計（含加開組別轉正取下場者）
+// 5. 年度與歷年參加場次、成績與同組球友統計
 function renderAdminStats(){
-  return `<h3>社員球敘參與與同組統計</h3>
+  return `<h3>社員球敘參與、成績與同組統計</h3>
     <div class="row">
       <button type="button" class="s ${statsMode==="year"?"p":""}" id="st_yr">今年度（${curYear}）</button>
       <button type="button" class="s ${statsMode==="all"?"p":""}" id="st_all">歷年合計</button>
-      <span class="mu">（統計範圍包含所有正取及加開組別後下場之名單）</span>
+      <span class="mu">（統計包含正取及加開組別下場名單）</span>
     </div>
     <div id="st_body" class="mu" style="margin-top:8px">正在彙整各場次資料...</div>`;
 }
@@ -931,11 +1170,12 @@ async function bindAdminStats(){
 
   const targetEvents=events.filter(e=>{
     if(statsMode==="all")return true;
-    return tm(e,"dateTs")&&new Date(tm(e,"dateTs")).getFullYear()===curYear;
+    const ms=getEventDateMs(e);
+    return ms&&new Date(ms).getFullYear()===curYear;
   });
 
-  const stats=new Map(); // name -> { count, mates: Map<mateName, count> }
-  const ensure=n=>{if(!stats.has(n))stats.set(n,{count:0,mates:new Map()});return stats.get(n)};
+  const stats=new Map();
+  const ensure=n=>{if(!stats.has(n))stats.set(n,{count:0,scores:[],mates:new Map()});return stats.get(n)};
 
   for(const ev of targetEvents){
     const snap=await F.getDocs(sCol(ev.id));
@@ -952,6 +1192,7 @@ async function bindAdminStats(){
       g.forEach(p=>{
         const rec=ensure(p.name.trim());
         rec.count+=1;
+        if(p.score!==undefined&&p.score!==null&&!isNaN(Number(p.score)))rec.scores.push(Number(p.score));
         g.forEach(m=>{
           if(m.id!==p.id){
             const mn=m.name.trim();
@@ -965,10 +1206,20 @@ async function bindAdminStats(){
   const rows=[...stats.entries()].sort((a,b)=>b[1].count-a[1].count||a[0].localeCompare(b[0],"zh-Hant"));
   const el=$("st_body");if(!el)return;
   el.innerHTML=rows.length?`<div style="overflow-x:auto"><table class="tbl">
-    <thead><tr><th>社員姓名</th><th>參加場次</th><th>同組過的球友（次數）</th></tr></thead>
+    <thead><tr><th>社員姓名</th><th>參加場次</th><th>平均 / 最佳總桿</th><th>目前差點</th><th>同組過的球友（次數）</th></tr></thead>
     <tbody>${rows.map(([name,data])=>{
-      const matesList=[...data.mates.entries()].sort((a,b)=>b[1]-a[1]).map(([m,c])=>`${esc(m)}(${c}次)`).join("、");
-      return `<tr><td><b>${esc(name)}</b></td><td><b>${data.count}</b> 場</td><td class="mu">${matesList||"-"}</td></tr>`;
+      const avg=data.scores.length?(data.scores.reduce((a,b)=>a+b,0)/data.scores.length).toFixed(1):"-";
+      const best=data.scores.length?Math.min(...data.scores):"-";
+      const m=getMember(name);
+      const curH=m&&m.handicap!==undefined&&m.handicap!==null?m.handicap:"-";
+      const matesList=[...data.mates.entries()].sort((a,b)=>b[1]-a[1]).map(([mn,c])=>`${esc(mn)}(${c}次)`).join("、");
+      return `<tr>
+        <td><b>${esc(name)}</b></td>
+        <td><b>${data.count}</b> 場</td>
+        <td>${data.scores.length?`${avg} / ${best}`:"-"}</td>
+        <td>${curH}</td>
+        <td class="mu">${matesList||"-"}</td>
+      </tr>`;
     }).join("")}</tbody>
   </table></div>`:`<div>此統計區間內尚無下場紀錄</div>`;
 }
