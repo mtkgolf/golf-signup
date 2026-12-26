@@ -294,7 +294,6 @@ async function tryClaimDetailed(eid,signup,name,key){
   if(!user)return{ok:false,reason:"noauth"};
   if(isAdmin||signup.owner===user.uid)return{ok:true,reason:"owner"};
   const ref=claimRef(eid,signup.id);
-  try{await F.deleteDoc(ref)}catch{} // 清掉舊 claim（密碼可能已變更）
   const norm=normalizeLast4(key).toUpperCase();
   // 雜湊一律用資料庫裡存的姓名（大小寫/空白以存檔為準），避免輸入大小寫不同就查不到
   const storedName=(signup.name||name).trim();
@@ -302,11 +301,21 @@ async function tryClaimDetailed(eid,signup,name,key){
   // 舊資料（尚未遷移）公開文件還留有 keyHash，可先在前端比對，作為過渡期 fallback
   const legacyMatch=!!signup.keyHash&&signup.keyHash===keyHash;
   try{
+    // 已有 claim 且 keyHash 相同：直接沿用，不要刪除重建
+    // （刪除失敗時 setDoc 會變成 update，而 Rules 禁止 claim update，會永遠被拒）
+    let existing=null;
+    try{const snap=await F.getDoc(ref);if(snap.exists())existing=snap.data()}catch(e){console.warn("[claim] read existing failed",e.code||e)}
+    if(existing&&existing.keyHash===keyHash)return{ok:true,reason:"claim"};
+    if(existing){
+      try{await F.deleteDoc(ref)}
+      catch(e){console.warn("[claim] delete stale failed",e.code||e);throw e}
+    }
     await F.setDoc(ref,{key:norm,keyHash,createdAt:F.serverTimestamp()});
     return{ok:true,reason:"claim"};
   }catch(e){
+    console.warn("[claim] create denied/failed",e.code||e);
     if(legacyMatch)return{ok:true,reason:"legacy",code:e.code};
-    return{ok:false,reason:"denied",code:e.code};
+    return{ok:false,reason:e.code==="permission-denied"?"denied":"error",code:e.code};
   }
 }
 async function tryClaim(eid,signup,name,key){
@@ -931,8 +940,8 @@ function renderMineBox(){
         }
       }
       if(!ok){
-        $("vk_msg").textContent=lastReason==="noauth"
-          ?"系統連線中，請稍後再試一次"
+        $("vk_msg").textContent=lastReason==="noauth"||lastReason==="error"
+          ?"系統連線異常，請稍後再試一次；若持續發生請聯絡幹部"
           :"密碼不符，請確認手機末 4 碼是否正確（若確定正確，可能是系統尚未完成設定，請聯絡幹部）";
         return;
       }
@@ -1308,6 +1317,17 @@ function renderAdminMembers(){
       ${list.some(p=>p.keyHash||p.phone)?'<div class="warn">⚠️ 偵測到本場仍有尚未遷移的舊報名資料（公開文件含 keyHash／手機），請執行下方遷移；遷移前跨裝置查詢僅能用舊方式驗證。</div>':""}
       <div class="row"><button type="button" id="m_migrate" class="p">執行欄位拆分遷移</button><span id="m_migmsg" class="warn">${esc(migrationMsg)}</span></div>
     </div>
+    <div class="pcard">
+      <b>🩺 修改密碼診斷（幹部專用）</b>
+      <div class="mu">社員反應「密碼正確卻查不到」時用這個檢查：選場次、輸入報名姓名與他說的末 4 碼，系統會比對資料庫裡存的密碼雜湊，告訴你到底是密碼真的不符，還是系統設定問題。不會顯示完整雜湊。</div>
+      <div class="row">
+        <select id="dg_ev" style="flex:1 1 160px">${events.map(ev=>`<option value="${ev.id}" ${ev.id===evId?"selected":""}>${esc(ev.title||ev.id)}${ev.date?"（"+esc(ev.date)+"）":""}</option>`).join("")}</select>
+        <input type="text" id="dg_name" placeholder="報名姓名" style="width:120px">
+        <input type="text" inputmode="numeric" id="dg_key" placeholder="手機末4碼" maxlength="4" style="width:110px">
+        <button type="button" id="dg_btn" class="s p">開始診斷</button>
+      </div>
+      <div id="dg_msg" class="mu" style="white-space:pre-line;margin-top:6px"></div>
+    </div>
     <h3>社員名冊與差點表（共 ${members.length} 位社員）</h3>
     <div class="mu">此名冊用於前台自動判斷「社員／來賓」，並記錄各社員差點變化。</div>
 
@@ -1407,8 +1427,41 @@ async function runFieldMigration(){
     msg.textContent=migrationMsg;
   }
 }
+async function runPasswordDiagnostic(){
+  const msg=$("dg_msg");if(!msg)return;
+  const eid=$("dg_ev").value,name=$("dg_name").value.trim(),key=normalizeLast4($("dg_key").value);
+  if(!eid||!name||!isValidLast4(key)){msg.textContent="請選場次，並輸入報名姓名與 4 碼數字密碼。";return}
+  msg.textContent="診斷中...";
+  try{
+    const snap=await F.getDocs(sCol(eid));
+    const found=snap.docs.map(d=>({id:d.id,...d.data()})).filter(d=>(d.name||"").trim().toLowerCase()===name.toLowerCase());
+    if(!found.length){msg.textContent=`❌ 此場次查無「${name}」的報名，請確認場次與姓名（大小寫不分，但字要完全一致）。`;return}
+    const lines=[];
+    for(const pub of found){
+      const storedName=(pub.name||"").trim();
+      const expected=await sha256(normKey(storedName,key.toUpperCase()));
+      const pvSnap=await F.getDoc(signupPrivateRef(eid,pub.id));
+      const pv=pvSnap.exists()?pvSnap.data():null;
+      const stored=pv?.keyHash||pub.keyHash||"";
+      const match=!!stored&&stored===expected;
+      lines.push(
+        `${match?"✅":"❌"} ${storedName}：${match?"密碼正確，資料庫雜湊相符":"密碼與資料庫不符"}\n`+
+        `　・已設定修改密碼（hasEditPassword）：${pub.hasEditPassword===true?"是":pub.hasEditPassword===false?"否":"未標記（舊資料）"}\n`+
+        `　・私人文件：${pv?"存在":"不存在"}${pv?("，含 keyHash："+(pv.keyHash?"是":"否")):""}\n`+
+        `　・公開文件仍留舊 keyHash：${pub.keyHash?"是（尚未遷移）":"否"}\n`+
+        `　・輸入密碼雜湊前 8 碼：${expected.slice(0,8)}／資料庫雜湊前 8 碼：${stored?stored.slice(0,8):"（無）"}\n`+
+        (match
+          ?"　・結論：密碼與資料都沒問題，若社員仍查不到，是 Rules/claim 問題，請確認已發布最新版 Rules。"
+          :"　・結論：資料庫裡存的不是這組密碼（報名時可能填錯、沒填到，或被改過）。請幹部在名單按「改」，於密碼欄填入新末 4 碼儲存重設，再請社員用新密碼查詢。"));
+    }
+    msg.textContent=lines.join("\n\n");
+  }catch(e){
+    msg.textContent="診斷失敗："+(e.code||e.message)+"（請確認以幹部身分登入）";
+  }
+}
 function bindAdminMembers(){
   if($("m_migrate"))$("m_migrate").onclick=runFieldMigration;
+  if($("dg_btn"))$("dg_btn").onclick=runPasswordDiagnostic;
   $("m_csv").onchange=async e=>{
     const f=e.target.files?.[0];if(!f)return;
     $("m_bulk").value=await f.text();
