@@ -39,6 +39,12 @@ ol{margin:0;padding-left:24px}li{padding:3px 0}.tag{font-size:12px;color:var(--m
 .calbtn:hover{border-color:var(--ac);color:var(--ac)}
 .badge{display:inline-block;padding:2px 7px;border-radius:99px;font-size:12px;background:var(--sub);border:1px solid var(--bd)}
 .hide{display:none}
+.veg{display:inline-flex;align-items:center;gap:6px;padding:8px 12px;border:1px solid var(--bd);border-radius:8px;background:var(--sub);cursor:pointer;font-size:15px}
+.veg input{width:20px;height:20px}
+.veg.off{opacity:.45}
+.prize{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px solid var(--bd)}
+.prize:last-child{border-bottom:none}
+.prize .amt{font-weight:700;color:var(--ac);white-space:nowrap}
 </style>
 </head>
 <body><main>
@@ -50,6 +56,7 @@ ol{margin:0;padding-left:24px}li{padding:3px 0}.tag{font-size:12px;color:var(--m
     <div class="mu">選擇場次進行線上報名，或將年度賽程一鍵加入行事曆</div>
   </div>
   <div id="evlist"></div>
+  <div class="card" id="prizes"></div>
   <div class="card" id="yrsched"></div>
 </div>
 
@@ -65,13 +72,13 @@ ol{margin:0;padding-left:24px}li{padding:3px 0}.tag{font-size:12px;color:var(--m
     <div id="status" class="bar"></div>
   </div>
 
-  <!-- 金鑰產生提示區 -->
+  <!-- 報名成功提示區 -->
   <div id="keyalert" class="keybox hide"></div>
 
   <!-- 報名表單區 -->
   <div class="card" id="formcard"></div>
 
-  <!-- 本機已報名 / 金鑰查詢修改區 -->
+  <!-- 本機已報名 / 修改密碼查詢區 -->
   <div class="card" id="minebox"></div>
 
   <!-- 名單與分組切換 -->
@@ -92,7 +99,7 @@ ol{margin:0;padding-left:24px}li{padding:3px 0}.tag{font-size:12px;color:var(--m
 <!-- 幹部管理後台（僅輸入秘密路徑時顯示） -->
 <div id="adminbox" class="card hide"></div>
 
-<div class="mu" style="text-align:center;margin:16px 0">資料即時同步；報名後請務必保存個人金鑰以便日後修改。</div>
+<div class="mu" style="text-align:center;margin:16px 0">資料即時同步；修改密碼就是你手機號碼的最後 4 碼，不用另外記。不會操作？請聯絡幹部代為修改。</div>
 </main>
 
 <script type="module">
@@ -120,7 +127,7 @@ const curYear=new Date().getFullYear();
 
 let events=[],members=[],evId=null,list=[],user=null,isAdmin=false;
 let editId=null,verifiedIds=new Set(),tab=1,adminTab="event",statsMode="year",selMember=null,schedYear="all";
-let unsub=null,cfg=null,draftGroups=null,draftEvId=null;
+let unsub=null,cfg=null,eventsLoaded=false,draftGroups=null,draftEvId=null;
 
 const evCol=F.collection(db,"events");
 const memCol=F.collection(db,"members");
@@ -136,6 +143,33 @@ const genKey=()=>{
   const ch="23456789ABCDEFGHJKLMNPQRSTUVWXYZ";
   return Array.from({length:4},()=>ch[Math.floor(Math.random()*ch.length)]).join("");
 };
+// ====== 月賽獎項設定（改獎金只要改這裡） ======
+const PRIZES=[
+  {name:"🏆 總桿冠軍（不分男女）",desc:"當月賽總桿數最低者；該年度同一人限得一次",amt:3000},
+  {name:"男子淨桿冠軍",desc:"當月賽男子淨桿第一名",amt:1500},
+  {name:"男子淨桿亞軍",desc:"當月賽男子淨桿第二名",amt:1000},
+  {name:"男子淨桿季軍",desc:"當月賽男子淨桿第三名",amt:800},
+  {name:"女子淨桿冠軍",desc:"當月賽女子淨桿第一名",amt:1500},
+  {name:"女子淨桿亞軍",desc:"當月賽女子淨桿第二名",amt:1000},
+  {name:"女子淨桿季軍",desc:"當月賽女子淨桿第三名",amt:800},
+  {name:"🐦 小鳥獎",desc:"每隻 birdie",amt:200,unit:"／隻"},
+  {name:"🦅 老鷹獎",desc:"每隻 eagle",amt:1000,unit:"／隻"},
+  {name:"三桿洞近洞獎",desc:"每洞一名，第一桿最接近洞者",amt:200},
+  {name:"四桿洞二近獎",desc:"每洞一名，第二桿最接近洞者",amt:2000},
+  {name:"五桿洞遠距獎",desc:"每洞一名，開球距離最遠且停在球道上",amt:200},
+  {name:"女子參加獎",desc:"女生若無領到總桿／淨桿獎者",amt:200},
+];
+const PRIZE_NOTES=[
+  "總桿冠軍該年度同一位參賽同仁只能得一次。",
+  "總桿、淨桿不可重複獲獎。",
+  "獲獎排序：總桿冠軍 → 淨桿冠軍 → 淨桿亞軍 → 淨桿季軍。",
+  "若桿數相同：總桿冠軍比總桿後再從 18 洞後回推；淨桿排名看表格上面誰在上面。",
+  "若有爭議事項，以社團幹部討論表決後之意見為主。",
+];
+// 手機號碼：去除空白/連字號，台灣手機 09 開頭共 10 碼；修改密碼＝末 4 碼
+const normalizePhone=v=>String(v??"").replace(/[\s\-()]/g,"");
+const isValidPhone=v=>/^09\d{8}$/.test(normalizePhone(v));
+const phoneLast4=v=>normalizePhone(v).slice(-4);
 const ms=p=>p.createdAt?.toMillis?.()??Date.now();
 const sorted=(arr=list)=>[...arr].sort((a,b)=>ms(a)-ms(b)||a.id.localeCompare(b.id));
 const tm=(c,k)=>c?.[k]?.toMillis?.()??0;
@@ -233,7 +267,7 @@ A.onAuthStateChanged(auth,u=>{
   render();
   if(!u)A.signInAnonymously(auth).catch(e=>alert("連線失敗："+e.code));
 });
-F.onSnapshot(evCol,s=>{events=s.docs.map(d=>({id:d.id,...d.data()}));render()});
+F.onSnapshot(evCol,s=>{events=s.docs.map(d=>({id:d.id,...d.data()}));eventsLoaded=true;render()});
 F.onSnapshot(memCol,s=>{members=s.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>a.name.localeCompare(b.name,"zh-Hant"));render()});
 
 function route(){
@@ -360,7 +394,14 @@ function render(){
   renderAdmin();
 }
 
+function renderPrizes(){
+  $("prizes").innerHTML=`<h2>🏆 月賽獎項</h2>`+
+    PRIZES.map(p=>`<div class="prize"><div><b>${esc(p.name)}</b><div class="mu">${esc(p.desc)}</div></div><div class="amt">${p.amt.toLocaleString()}${p.unit||""}</div></div>`).join("")+
+    `<h3 style="margin-top:12px">領獎注意事項</h3><ol style="margin:4px 0;padding-left:20px">${PRIZE_NOTES.map(n=>`<li>${esc(n)}</li>`).join("")}</ol>`;
+}
 function renderHome(){
+  renderPrizes();
+  if(!eventsLoaded){$("evlist").innerHTML='<div class="card mu">載入中，請稍候…</div>';$("yrsched").innerHTML='<h2>年度球敘賽程總覽</h2><div class="mu">載入中，請稍候…</div>';return}
   const up=events.filter(e=>state(e)[1]>0).sort((a,b)=>getEventDateMs(a)-getEventDateMs(b));
   $("evlist").innerHTML=up.map(e=>{
     const[st,k]=state(e);
@@ -410,7 +451,7 @@ function renderHome(){
 const line=(p,showHcp=false)=>{
   const h=showHcp?getHcp(p):null;
   const isG=members.length?isGuestByName(p.name):!!p.guest;
-  return `${esc(p.name)}<span class="tag">${esc(p.meal)}・${esc(p.gender)}${h!==null?"・差點"+h:""}${isG?"・來賓":""}${p.note?"・"+esc(p.note):""}${p.code?" ["+esc(p.code)+"]":""}</span>`;
+  return `${esc(p.name)}<span class="tag">${esc(p.meal)}${p.meal==="餐"&&p.vegetarian?"・🥬素食":""}・${esc(p.gender)}${h!==null?"・差點"+h:""}${showHcp&&p.phone?"・📱"+esc(p.phone):""}${isG?"・來賓":""}${p.note?"・"+esc(p.note):""}${p.code?" ["+esc(p.code)+"]":""}</span>`;
 };
 const admBtns=id=>` <button class="s" data-e="${id}">改</button> <button class="s d" data-d="${id}">刪</button>`;
 
@@ -429,7 +470,7 @@ function renderEvent(){
   $("evcal").innerHTML=calButtonsHtml(cfg);
 
   const all=sorted(),cap=+cfg.capacity||64,w=Math.max(0,all.length-cap),st=state(cfg);
-  $("status").innerHTML=`<span>正取 <b>${Math.min(all.length,cap)}</b>/${cap}</span><span>候補 <b>${w}</b></span><span>用餐 <b>${all.slice(0,cap).filter(p=>p.meal==="餐").length}</b></span>`+(st[1]===2?"":`<span style="background:rgba(255,255,255,.2);padding:2px 8px;border-radius:6px">${st[0]}</span>`);
+  $("status").innerHTML=`<span>正取 <b>${Math.min(all.length,cap)}</b>/${cap}</span><span>候補 <b>${w}</b></span><span>用餐 <b>${all.slice(0,cap).filter(p=>p.meal==="餐").length}</b>（🥬素食 <b>${all.slice(0,cap).filter(p=>p.meal==="餐"&&p.vegetarian).length}</b>）</span>`+(st[1]===2?"":`<span style="background:rgba(255,255,255,.2);padding:2px 8px;border-radius:6px">${st[0]}</span>`);
 
   renderForm();
   renderMineBox();
@@ -467,14 +508,18 @@ function personCardHtml(idx,p={},isEdit=false){
       <input type="number" step="0.1" class="hcp" placeholder="差點（選填，僅後台可見）" value="${p.handicap??""}" style="width:175px">
     </div>
     <div class="row">
+      <input type="tel" inputmode="numeric" autocomplete="tel" class="ph" placeholder="手機號碼（必填）" maxlength="15" value="${esc(p.phone)}" style="flex:1 1 160px">
+      <span class="mu">修改密碼就是手機末 4 碼，不用另外記</span>
+    </div>
+    <div class="row">
       <select class="m"><option ${p.meal==="餐"?"selected":""}>餐</option><option ${p.meal==="不餐"?"selected":""}>不餐</option></select>
+      <label class="veg ${p.meal==="不餐"?"off":""}"><input type="checkbox" class="vg" ${p.vegetarian?"checked":""} ${p.meal==="不餐"?"disabled":""}>🥬 素食</label>
       <select class="x"><option ${p.gender==="男"?"selected":""}>男</option><option ${p.gender==="女"?"selected":""}>女</option></select>
-      <input type="text" class="nt" placeholder="備註（素食等）" maxlength="40" value="${esc(p.note)}" style="flex:1 1 150px">
+      <input type="text" class="nt" placeholder="備註（選填）" maxlength="40" value="${esc(p.note)}" style="flex:1 1 150px">
     </div>
     <div class="row">
       ${!isFirst&&!isEdit?`<label><input type="checkbox" class="sameg" checked> 與第一位同組</label>`:""}
       <input type="text" class="cd" placeholder="${isFirst||isEdit?"同組暗號（選填）":"別組暗號（選填）"}" maxlength="20" value="${esc(p.code)}" style="flex:1 1 130px" ${!isFirst&&!isEdit?"disabled":""}>
-      ${!isEdit?`<input type="text" class="ukey" placeholder="自訂修改金鑰（留空自動產生）" maxlength="12" style="flex:1 1 165px">`:""}
     </div>
     <div class="err rerr"></div>
   </div>`;
@@ -510,6 +555,12 @@ function bindRowEvents(container){
         if(sameChk.checked)cdIn.value="";
       };
     }
+    const mealSel=r.querySelector(".m"),vegChk=r.querySelector(".vg"),vegLbl=r.querySelector(".veg");
+    if(mealSel&&vegChk)mealSel.onchange=()=>{
+      const off=mealSel.value==="不餐";
+      vegChk.disabled=off;if(off)vegChk.checked=false;
+      vegLbl?.classList.toggle("off",off);
+    };
     const rmBtn=r.querySelector(".rm-row");
     if(rmBtn)rmBtn.onclick=()=>{r.remove();renumberRows()};
   });
@@ -542,10 +593,10 @@ function renderForm(){
   card.innerHTML=`<h2>${p?"修改報名資料":"我要報名"}</h2>
     ${closed&&isAdmin?'<div class="warn">（目前已過截止時間，正以幹部權限操作）</div>':""}
     ${!p?`<div class="pcard" style="margin-bottom:10px">
-      <div class="row"><span class="mu">曾報名過？輸入姓名與金鑰可自動帶入上次設定：</span></div>
+      <div class="row"><span class="mu">曾報名過？輸入姓名與手機末 4 碼，可自動帶入上次設定：</span></div>
       <div class="row">
         <input type="text" id="pf_name" placeholder="姓名" style="width:120px">
-        <input type="text" id="pf_key" placeholder="個人金鑰" style="width:120px">
+        <input type="text" inputmode="numeric" id="pf_key" placeholder="手機末4碼" style="width:120px">
         <button type="button" id="pf_btn" class="s">帶入上次報名資料</button>
         <span id="pf_msg" class="mu"></span>
       </div>
@@ -574,7 +625,7 @@ function renderForm(){
 
 async function prefillFromPast(){
   const name=$("pf_name").value.trim(),key=$("pf_key").value.trim();
-  if(!name||!key){$("pf_msg").textContent="請輸入姓名與金鑰";return}
+  if(!name||!key){$("pf_msg").textContent="請輸入姓名與手機末 4 碼";return}
   $("pf_msg").textContent="查詢中...";
   const targetHash=await sha256(normKey(name,key));
   const sortedEvs=[...events].sort((a,b)=>getEventDateMs(b)-getEventDateMs(a));
@@ -587,7 +638,11 @@ async function prefillFromPast(){
       r0.querySelector(".m").value=found.meal||"餐";
       r0.querySelector(".x").value=found.gender||"男";
       r0.querySelector(".nt").value=found.note||"";
-      r0.querySelector(".ukey").value=key;
+      r0.querySelector(".ph").value=found.phone||"";
+      const vg=r0.querySelector(".vg");
+      vg.checked=!!found.vegetarian&&(found.meal||"餐")==="餐";
+      vg.disabled=(found.meal||"餐")==="不餐";
+      r0.querySelector(".veg")?.classList.toggle("off",vg.disabled);
       const m=getMember(name);
       r0.querySelector(".hcp").value=m&&m.handicap!==undefined?m.handicap:(found.handicap??"");
       updateMemberBadge(r0);
@@ -595,7 +650,7 @@ async function prefillFromPast(){
       return;
     }
   }
-  $("pf_msg").textContent="找不到相符的姓名與金鑰紀錄";
+  $("pf_msg").textContent="找不到相符的姓名與手機末 4 碼紀錄";
 }
 
 async function submit(){
@@ -621,6 +676,14 @@ async function submit(){
     const hcpRaw=r.querySelector(".hcp").value.trim();
     const handicap=hcpRaw===""?null:Number(hcpRaw);
     const meal=r.querySelector(".m").value;
+    const vegetarian=meal==="餐"&&!!r.querySelector(".vg")?.checked;
+    const phone=normalizePhone(r.querySelector(".ph")?.value);
+    const phoneOptional=!!editId&&isAdmin&&!phone; // 幹部代改舊資料（無手機）時可不填
+    if(!phoneOptional&&!isValidPhone(phone)){
+      r.classList.add("dup");
+      r.querySelector(".rerr").textContent=`錯誤：「${name}」請填寫正確的手機號碼（09 開頭共 10 碼），末 4 碼就是修改密碼`;
+      hasError=true;
+    }
     const gender=r.querySelector(".x").value;
     const guest=isGuestByName(name);
     const note=r.querySelector(".nt").value.trim();
@@ -637,11 +700,11 @@ async function submit(){
     }
     batchNames.add(name.toLowerCase());
 
-    const rawKey=editId?null:(r.querySelector(".ukey")?.value.trim()||genKey());
-    parsed.push({name,handicap,meal,gender,guest,note,code,rawKey});
+    const rawKey=phone?phoneLast4(phone):null;
+    parsed.push({name,handicap,meal,vegetarian,phone,gender,guest,note,code,rawKey});
   }
 
-  if(hasError){$("fmsg").textContent="報名資料有重複姓名，請修正標示紅框的欄位後再送出。";return}
+  if(hasError){$("fmsg").textContent="報名資料有誤，請修正標示紅框的欄位後再送出。";return}
   if(!parsed.length){$("fmsg").textContent="請至少輸入一位報名者姓名";return}
   if(!user){$("fmsg").textContent="系統連線中，請稍後再試";return}
 
@@ -649,7 +712,8 @@ async function submit(){
   try{
     if(editId){
       const d=parsed[0];
-      delete d.rawKey;
+      const rk=d.rawKey;delete d.rawKey;
+      if(rk)d.keyHash=await sha256(normKey(d.name,rk));
       await F.updateDoc(F.doc(sCol(),editId),d);
       editId=null;
     }else{
@@ -664,9 +728,9 @@ async function submit(){
       await b.commit();
       const ka=$("keyalert");
       ka.classList.remove("hide");
-      ka.innerHTML=`<b>✅ 報名成功！請務必截圖或記住以下修改金鑰：</b>
-        <div class="mu">日後若換手機、修改本場報名，或報名下一場自動帶入資料，皆需使用「姓名＋金鑰」。</div>
-        <ul style="margin:6px 0;padding-left:20px">${issuedKeys.map((k,idx)=>`<li><b>${esc(k.name)}</b>：金鑰 <code style="font-size:16px;font-weight:bold;padding:1px 6px;background:var(--card);border-radius:4px">${esc(k.key)}</code> <button type="button" class="s copy-one" data-ktxt="${esc(k.key)}">複製</button></li>`).join("")}</ul>`;
+      ka.innerHTML=`<b>✅ 報名成功！</b>
+        <div class="mu">日後要修改或取消報名，輸入「姓名＋手機末 4 碼」就可以，修改密碼就是你手機號碼的最後 4 碼，不用另外記。不會操作？請聯絡幹部代為修改。</div>
+        <ul style="margin:6px 0;padding-left:20px">${issuedKeys.map(k=>`<li><b>${esc(k.name)}</b>：修改密碼 <code style="font-size:16px;font-weight:bold;padding:1px 6px;background:var(--card);border-radius:4px">${esc(k.key)}</code>（手機末 4 碼）</li>`).join("")}</ul>`;
       ka.querySelectorAll(".copy-one").forEach(btn=>{
         btn.onclick=async()=>{
           try{await navigator.clipboard.writeText(btn.dataset.ktxt);btn.textContent="已複製"}catch{prompt("請手動複製",btn.dataset.ktxt)}
@@ -681,19 +745,19 @@ async function submit(){
   }
 }
 
-// ====== 個人報名管理與金鑰查詢修改 ======
+// ====== 個人報名管理與修改密碼查詢 ======
 function renderMineBox(){
   const box=$("minebox");
   const closed=isClosed(cfg);
   const mine=isAdmin?[]:sorted().filter(p=>(user&&p.owner===user.uid)||verifiedIds.has(p.id));
 
-  let html=`<h2>我的報名與金鑰查詢修改</h2>`;
+  let html=`<h2>我的報名（查詢／修改）</h2><div class="mu">換手機或找不到報名時，輸入姓名和手機末 4 碼就能叫出修改。不會操作？請聯絡幹部代為修改。</div>`;
   if(closed&&!isAdmin){
     html+=`<div class="notice">截止時間過後若要修改或退出，必須通知社團幹部修改，無法自行更新</div>`;
   }else if(!isAdmin){
     html+=`<div class="row">
       <input type="text" id="vk_name" placeholder="輸入報名姓名" style="width:130px">
-      <input type="text" id="vk_key" placeholder="輸入金鑰" style="width:120px">
+      <input type="text" inputmode="numeric" id="vk_key" placeholder="手機末4碼" style="width:120px">
       <button type="button" id="vk_btn" class="s">驗證並叫出報名</button>
       <span id="vk_msg" class="mu"></span>
     </div>`;
@@ -701,17 +765,17 @@ function renderMineBox(){
   if(mine.length){
     html+=`<ol style="margin-top:8px">${mine.map(p=>`<li>${line(p,false)}${!closed||isAdmin?` <button class="s" data-e="${p.id}">修改</button> <button class="s d" data-d="${p.id}">取消報名</button>`:""}</li>`).join("")}</ol>`;
   }else if(!closed){
-    html+=`<div class="mu">目前無本機待管理名單；若在其他裝置報名，請在上方輸入「姓名＋金鑰」叫出修改。</div>`;
+    html+=`<div class="mu">目前無本機待管理名單；若在其他裝置報名，請在上方輸入「姓名＋手機末 4 碼」叫出修改。</div>`;
   }
   box.innerHTML=html;
 
   if($("vk_btn")){
     $("vk_btn").onclick=async()=>{
       const name=$("vk_name").value.trim(),key=$("vk_key").value.trim();
-      if(!name||!key){$("vk_msg").textContent="請輸入姓名與金鑰";return}
+      if(!name||!key){$("vk_msg").textContent="請輸入姓名與手機末 4 碼";return}
       const targetHash=await sha256(normKey(name,key));
       const matched=list.filter(p=>p.name.trim()===name&&p.keyHash===targetHash);
-      if(!matched.length){$("vk_msg").textContent="姓名或金鑰不符，請重新確認";return}
+      if(!matched.length){$("vk_msg").textContent="姓名或手機末 4 碼不符，請重新確認";return}
       matched.forEach(p=>verifiedIds.add(p.id));
       for(const p of matched){
         if(user&&p.owner!==user.uid){
@@ -739,7 +803,7 @@ document.addEventListener("click",async e=>{
 $("copy").onclick=async()=>{
   if(!cfg)return;
   const cap=+cfg.capacity||64,all=sorted();
-  const L=p=>`${p.name}/${p.meal}/${p.gender}${(members.length?isGuestByName(p.name):p.guest)?"/來賓":""}${p.code?" "+p.code:""}${p.note?"（"+p.note+"）":""}`;
+  const L=p=>`${p.name}/${p.meal}${p.meal==="餐"&&p.vegetarian?"/🥬素食":""}/${p.gender}${(members.length?isGuestByName(p.name):p.guest)?"/來賓":""}${p.code?" "+p.code:""}${p.note?"（"+p.note+"）":""}`;
   const timeLines=[];
   if(cfg.checkinTime)timeLines.push(`報到時間：${cfg.checkinTime}`);
   if(cfg.teeTime)timeLines.push(`開球時間：${cfg.teeTime}`);
@@ -748,7 +812,7 @@ $("copy").onclick=async()=>{
   const txt=`${cfg.title||""}\n日期：${cfg.date||""}\n球場：${cfg.venue||""}${timeLines.length?"\n"+timeLines.join("\n"):""}\n---------------------\n`+
     all.slice(0,cap).map((p,i)=>`${i+1}. ${L(p)}`).join("\n")+
     (all.length>cap?"\n\n候補\n"+all.slice(cap).map((p,i)=>`${i+1}. ${L(p)}`).join("\n"):"")+
-    `\n\n報名連結：${location.href.split("#")[0]}#e/${evId}`;
+    `\n\n用餐 ${all.slice(0,cap).filter(p=>p.meal==="餐").length} 人（🥬素食 ${all.slice(0,cap).filter(p=>p.meal==="餐"&&p.vegetarian).length} 人）\n報名連結：${location.href.split("#")[0]}#e/${evId}`;
   try{await navigator.clipboard.writeText(txt);$("cmsg").textContent="已複製名單"}catch{prompt("請手動複製",txt)}
 };
 
