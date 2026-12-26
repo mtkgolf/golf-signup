@@ -45,6 +45,8 @@ ol{margin:0;padding-left:24px}li{padding:3px 0}.tag{font-size:12px;color:var(--m
 .prize{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px solid var(--bd)}
 .prize:last-child{border-bottom:none}
 .prize .amt{font-weight:700;color:var(--ac);white-space:nowrap}
+.sharebtn{display:block;width:100%;padding:14px;font-size:17px;font-weight:700;border-radius:12px;background:#06c755;color:#fff;border:1px solid #06c755;margin:10px 0}
+.sharebtn:active{opacity:.85}
 </style>
 </head>
 <body><main>
@@ -99,7 +101,7 @@ ol{margin:0;padding-left:24px}li{padding:3px 0}.tag{font-size:12px;color:var(--m
 <!-- 幹部管理後台（僅輸入秘密路徑時顯示） -->
 <div id="adminbox" class="card hide"></div>
 
-<div class="mu" style="text-align:center;margin:16px 0">資料即時同步；修改密碼就是你手機號碼的最後 4 碼，不用另外記。不會操作？請聯絡幹部代為修改。</div>
+<div class="mu" style="text-align:center;margin:16px 0">資料即時同步；修改密碼可填手機末 4 碼（選填，不用填完整手機號碼）。不會操作？請聯絡幹部代為修改。</div>
 </main>
 
 <script type="module">
@@ -141,7 +143,7 @@ async function sha256(str){
 const normKey=(name,k)=>`${name.trim()}::${k.trim().toUpperCase()}`;
 const genKey=()=>{
   const ch="23456789ABCDEFGHJKLMNPQRSTUVWXYZ";
-  return Array.from({length:4},()=>ch[Math.floor(Math.random()*ch.length)]).join("");
+  return Array.from({length:16},()=>ch[Math.floor(Math.random()*ch.length)]).join("");
 };
 // ====== 月賽獎項設定（改獎金只要改這裡） ======
 const PRIZES=[
@@ -166,10 +168,30 @@ const PRIZE_NOTES=[
   "若桿數相同：總桿冠軍比總桿後再從 18 洞後回推；淨桿排名看表格上面誰在上面。",
   "若有爭議事項，以社團幹部討論表決後之意見為主。",
 ];
-// 手機號碼：去除空白/連字號，台灣手機 09 開頭共 10 碼；修改密碼＝末 4 碼
-const normalizePhone=v=>String(v??"").replace(/[\s\-()]/g,"");
-const isValidPhone=v=>/^09\d{8}$/.test(normalizePhone(v));
-const phoneLast4=v=>normalizePhone(v).slice(-4);
+// 修改密碼（選填）：只收手機末 4 碼，不收集、不儲存完整手機號碼
+const normalizeLast4=v=>String(v??"").replace(/[\s\-()]/g,"");
+const isValidLast4=v=>/^\d{4}$/.test(normalizeLast4(v));
+// 是否已設定修改密碼：新資料看 hasEditPassword；舊資料無此欄位但有 keyHash，視為已設定
+const hasEditPassword=p=>p?.hasEditPassword===false?false:!!p?.keyHash;
+// LINE 分享文字（不含末 4 碼本身）
+function shareTextFor(item){
+  const url=location.href.split("#")[0]+"#e/"+evId;
+  const mealTxt=item.meal==="餐"?"用餐"+(item.vegetarian?"🥬素食":""):"不餐";
+  return `🏌️ 我的球敘報名\n${cfg?.title||""}\n${cfg?.date||""} ${cfg?.venue||""}\n${item.name}・${item.status||"正取"}・${mealTxt}\n👉 修改或取消報名：${url}\n修改密碼是你的手機末4碼（如果有填）`;
+}
+async function shareToLine(item,btn){
+  const text=shareTextFor(item);
+  const url=location.href.split("#")[0]+"#e/"+evId;
+  if(navigator.share){
+    try{await navigator.share({title:"我的球敘報名",text,url});return}catch(e){if(e?.name==="AbortError")return}
+  }
+  // 後備：直接開 LINE 分享頁；若被瀏覽器擋下，改複製文字
+  const win=window.open("https://line.me/R/share?text="+encodeURIComponent(text),"_blank");
+  if(!win){
+    try{await navigator.clipboard.writeText(text);if(btn)btn.textContent="已複製，請貼到 LINE 傳給自己"}
+    catch{prompt("請複製以下文字，貼到 LINE 傳給自己",text)}
+  }
+}
 const ms=p=>p.createdAt?.toMillis?.()??Date.now();
 const sorted=(arr=list)=>[...arr].sort((a,b)=>ms(a)-ms(b)||a.id.localeCompare(b.id));
 const tm=(c,k)=>c?.[k]?.toMillis?.()??0;
@@ -451,7 +473,7 @@ function renderHome(){
 const line=(p,showHcp=false)=>{
   const h=showHcp?getHcp(p):null;
   const isG=members.length?isGuestByName(p.name):!!p.guest;
-  return `${esc(p.name)}<span class="tag">${esc(p.meal)}${p.meal==="餐"&&p.vegetarian?"・🥬素食":""}・${esc(p.gender)}${h!==null?"・差點"+h:""}${showHcp&&p.phone?"・📱"+esc(p.phone):""}${isG?"・來賓":""}${p.note?"・"+esc(p.note):""}${p.code?" ["+esc(p.code)+"]":""}</span>`;
+  return `${esc(p.name)}<span class="tag">${esc(p.meal)}${p.meal==="餐"&&p.vegetarian?"・🥬素食":""}・${esc(p.gender)}${h!==null?"・差點"+h:""}${showHcp?(hasEditPassword(p)?"・修改密碼已設定":"・修改密碼未設定"):""}${isG?"・來賓":""}${p.note?"・"+esc(p.note):""}${p.code?" ["+esc(p.code)+"]":""}</span>`;
 };
 const admBtns=id=>` <button class="s" data-e="${id}">改</button> <button class="s d" data-d="${id}">刪</button>`;
 
@@ -508,8 +530,8 @@ function personCardHtml(idx,p={},isEdit=false){
       <input type="number" step="0.1" class="hcp" placeholder="差點（選填，僅後台可見）" value="${p.handicap??""}" style="width:175px">
     </div>
     <div class="row">
-      <input type="tel" inputmode="numeric" autocomplete="tel" class="ph" placeholder="手機號碼（必填）" maxlength="15" value="${esc(p.phone)}" style="flex:1 1 160px">
-      <span class="mu">修改密碼就是手機末 4 碼，不用另外記</span>
+      <input type="text" inputmode="numeric" autocomplete="off" class="ph" placeholder="修改密碼（手機末 4 碼，選填）" maxlength="4" value="" style="flex:1 1 190px;font-size:16px">
+      <span class="mu">填了之後，換手機也能用姓名＋末4碼修改報名；不填也可以報名，同手機會自動記住，修改請找幹部。不用填完整手機號碼。${isEdit?"修改時留空＝不變更原密碼。":""}</span>
     </div>
     <div class="row">
       <select class="m"><option ${p.meal==="餐"?"selected":""}>餐</option><option ${p.meal==="不餐"?"selected":""}>不餐</option></select>
@@ -638,7 +660,7 @@ async function prefillFromPast(){
       r0.querySelector(".m").value=found.meal||"餐";
       r0.querySelector(".x").value=found.gender||"男";
       r0.querySelector(".nt").value=found.note||"";
-      r0.querySelector(".ph").value=found.phone||"";
+      r0.querySelector(".ph").value=/^\d{4}$/.test(key)?key:""; // 只帶入使用者剛輸入驗證的末4碼，不讀取/儲存完整手機
       const vg=r0.querySelector(".vg");
       vg.checked=!!found.vegetarian&&(found.meal||"餐")==="餐";
       vg.disabled=(found.meal||"餐")==="不餐";
@@ -677,11 +699,10 @@ async function submit(){
     const handicap=hcpRaw===""?null:Number(hcpRaw);
     const meal=r.querySelector(".m").value;
     const vegetarian=meal==="餐"&&!!r.querySelector(".vg")?.checked;
-    const phone=normalizePhone(r.querySelector(".ph")?.value);
-    const phoneOptional=!!editId&&isAdmin&&!phone; // 幹部代改舊資料（無手機）時可不填
-    if(!phoneOptional&&!isValidPhone(phone)){
+    const last4=normalizeLast4(r.querySelector(".ph")?.value);
+    if(last4&&!isValidLast4(last4)){
       r.classList.add("dup");
-      r.querySelector(".rerr").textContent=`錯誤：「${name}」請填寫正確的手機號碼（09 開頭共 10 碼），末 4 碼就是修改密碼`;
+      r.querySelector(".rerr").textContent=`錯誤：「${name}」修改密碼請填手機末 4 碼（4 個數字），或留空不填`;
       hasError=true;
     }
     const gender=r.querySelector(".x").value;
@@ -700,8 +721,8 @@ async function submit(){
     }
     batchNames.add(name.toLowerCase());
 
-    const rawKey=phone?phoneLast4(phone):null;
-    parsed.push({name,handicap,meal,vegetarian,phone,gender,guest,note,code,rawKey});
+    const rawKey=last4||null; // 留空＝未設定修改密碼，寫入時產生隨機金鑰（不顯示、不用記）
+    parsed.push({name,handicap,meal,vegetarian,gender,guest,note,code,rawKey});
   }
 
   if(hasError){$("fmsg").textContent="報名資料有誤，請修正標示紅框的欄位後再送出。";return}
@@ -713,28 +734,34 @@ async function submit(){
     if(editId){
       const d=parsed[0];
       const rk=d.rawKey;delete d.rawKey;
-      if(rk)d.keyHash=await sha256(normKey(d.name,rk));
+      if(rk){d.keyHash=await sha256(normKey(d.name,rk));d.hasEditPassword=true}
+      // 留空＝不變更原密碼；同時清除舊版可能存下的完整手機欄位
+      d.phone=F.deleteField();
       await F.updateDoc(F.doc(sCol(),editId),d);
       editId=null;
     }else{
       const b=F.writeBatch(db);
-      const issuedKeys=[];
+      const cap=+cfg.capacity||64,baseCount=list.length;
+      const shareItems=[];
+      parsed.forEach((item,i)=>{
+        shareItems.push({name:item.name,meal:item.meal,vegetarian:item.vegetarian,
+          status:(baseCount+i)<cap?"正取":"候補",hasPassword:!!item.rawKey});
+      });
       for(const item of parsed){
-        const keyHash=await sha256(normKey(item.name,item.rawKey));
-        issuedKeys.push({name:item.name,key:item.rawKey});
+        // 有填末4碼：keyHash=SHA-256(姓名::末4碼)；沒填：隨機金鑰（不顯示，同手機靠 owner 認證）
+        const keyHash=await sha256(normKey(item.name,item.rawKey||genKey()));
         const{rawKey,...docData}=item;
-        b.set(F.doc(sCol()),{...docData,keyHash,owner:user.uid,createdAt:F.serverTimestamp()});
+        b.set(F.doc(sCol()),{...docData,keyHash,hasEditPassword:!!rawKey,owner:user.uid,createdAt:F.serverTimestamp()});
       }
       await b.commit();
       const ka=$("keyalert");
       ka.classList.remove("hide");
       ka.innerHTML=`<b>✅ 報名成功！</b>
-        <div class="mu">日後要修改或取消報名，輸入「姓名＋手機末 4 碼」就可以，修改密碼就是你手機號碼的最後 4 碼，不用另外記。不會操作？請聯絡幹部代為修改。</div>
-        <ul style="margin:6px 0;padding-left:20px">${issuedKeys.map(k=>`<li><b>${esc(k.name)}</b>：修改密碼 <code style="font-size:16px;font-weight:bold;padding:1px 6px;background:var(--card);border-radius:4px">${esc(k.key)}</code>（手機末 4 碼）</li>`).join("")}</ul>`;
-      ka.querySelectorAll(".copy-one").forEach(btn=>{
-        btn.onclick=async()=>{
-          try{await navigator.clipboard.writeText(btn.dataset.ktxt);btn.textContent="已複製"}catch{prompt("請手動複製",btn.dataset.ktxt)}
-        };
+        <div class="mu">把報名資訊傳到 LINE 給自己保存，之後點連結就能回來修改。有填修改密碼（手機末 4 碼）的人，換手機也能用「姓名＋末4碼」叫出修改；沒填的人，同手機會自動記住，修改請找幹部。不會操作？請聯絡幹部代為修改。</div>
+        <ul style="margin:6px 0;padding-left:20px">${shareItems.map(k=>`<li><b>${esc(k.name)}</b>：${esc(k.status)}・${k.meal==="餐"?"用餐"+(k.vegetarian?"🥬素食":""):"不餐"}・修改密碼${k.hasPassword?"已設定（手機末 4 碼）":"未設定"}</li>`).join("")}</ul>
+        ${shareItems.map((k,i)=>`<button type="button" class="sharebtn" data-shareidx="${i}">💬 傳到 LINE 給自己${shareItems.length>1?"（"+esc(k.name)+"）":""}</button>`).join("")}`;
+      ka.querySelectorAll("[data-shareidx]").forEach(btn=>{
+        btn.onclick=()=>shareToLine(shareItems[+btn.dataset.shareidx],btn);
       });
       ka.scrollIntoView({behavior:"smooth"});
     }
@@ -763,7 +790,8 @@ function renderMineBox(){
     </div>`;
   }
   if(mine.length){
-    html+=`<ol style="margin-top:8px">${mine.map(p=>`<li>${line(p,false)}${!closed||isAdmin?` <button class="s" data-e="${p.id}">修改</button> <button class="s d" data-d="${p.id}">取消報名</button>`:""}</li>`).join("")}</ol>`;
+    const capMine=+cfg.capacity||64,allMine=sorted();
+    html+=`<ol style="margin-top:8px">${mine.map(p=>`<li>${line(p,false)}${!closed||isAdmin?` <button class="s" data-e="${p.id}">修改</button> <button class="s d" data-d="${p.id}">取消報名</button>`:""} <button class="s" data-share="${p.id}">💬 傳到 LINE 給自己</button></li>`).join("")}</ol>`;
   }else if(!closed){
     html+=`<div class="mu">目前無本機待管理名單；若在其他裝置報名，請在上方輸入「姓名＋手機末 4 碼」叫出修改。</div>`;
   }
@@ -790,6 +818,11 @@ function renderMineBox(){
 
 document.addEventListener("click",async e=>{
   const t=e.target;
+  if(t.dataset.share){
+    const p=list.find(x=>x.id===t.dataset.share);
+    if(p){const cap=+cfg.capacity||64;shareToLine({name:p.name,meal:p.meal,vegetarian:p.vegetarian,status:sorted().findIndex(x=>x.id===p.id)<cap?"正取":"候補"},t)}
+    return;
+  }
   if(t.dataset.e){
     editId=t.dataset.e;$("formcard").dataset.sig="";render();
     $("formcard").scrollIntoView({behavior:"smooth"});
