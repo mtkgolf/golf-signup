@@ -1020,7 +1020,7 @@ function renderAdmin(){
     return;
   }
 
-  const sig=[isAdmin,evId,!!cfg,adminTab,statsMode,selMember,members.length,list.length,!!cfg?.finalGroups,privateVersion].join("|");
+  const sig=[isAdmin,evId,!!cfg,adminTab,statsMode,selMember,members.length,list.length,events.length,seasonPreviewOn,seasonMsg,!!cfg?.finalGroups,privateVersion].join("|");
   if(b.dataset.k===sig)return;
   b.dataset.k=sig;
 
@@ -1074,9 +1074,104 @@ function renderAdminEventForm(){
       <button id="as" class="p">${evId?"儲存活動設定":"建立活動"}</button>
       ${evId?'<button id="adel" class="d">刪除此活動</button>':""}
       <span id="am" class="warn"></span>
-    </div>`;
+    </div>`+renderSeasonImport();
+}
+// ====== 2027 年度賽程一鍵匯入/更新 ======
+// 規則：報名開放 = 活動日 -19 天（週一）20:00 台北時間；截止 = 活動日 06:00 台北時間
+const SEASON_2027=[
+  {title:"2027年1月球敘",date:"2027-01-16",venue:"山溪地球場",tee:"07:42",groups:10,fee:3700},
+  {title:"2027年3月球敘",date:"2027-03-06",venue:"桃園球場",tee:"06:30",groups:15,fee:3780},
+  {title:"2027年4月球敘",date:"2027-04-17",venue:"長庚球場",tee:null,groups:15,fee:null},
+  {title:"2027年5月球敘",date:"2027-05-29",venue:"旭陽球場",tee:"07:08",groups:20,fee:null},
+  {title:"2027年6月球敘",date:"2027-06-26",venue:"再興球場",tee:"05:24",groups:15,fee:4300},
+  {title:"2027年7月球敘",date:"2027-07-31",venue:"全國球場",tee:null,groups:15,fee:4030},
+  {title:"2027年9月球敘（紅白熱身）",date:"2027-09-25",venue:"老爺球場",tee:"06:30",groups:20,fee:4165},
+  {title:"2027年10月球敘（紅白）",date:"2027-10-16",venue:"老爺球場",tee:"06:52",groups:20,fee:null},
+  {title:"2027年11月球敘",date:"2027-11-13",venue:"皇家球場",tee:null,groups:null,fee:null,note:"組數待確認（原表寫「1月15日」）"},
+  {title:"2027年12月年終賽",date:"2027-12-11",venue:"龍潭球場",tee:null,groups:null,fee:null,note:"時間/組數/費用待確認"},
+];
+let seasonPreviewOn=false,seasonMsg="";
+const seasonOpensMs=date=>{const[y,m,d]=date.split("-").map(Number);return Date.UTC(y,m-1,d-19,12,0,0)}; // -19天 20:00 +08:00
+const seasonClosesMs=date=>{const[y,m,d]=date.split("-").map(Number);return Date.UTC(y,m-1,d-1,22,0,0)}; // 活動日 06:00 +08:00
+const seasonDateMs=date=>Date.parse(date+"T00:00:00+08:00");
+const minus30=t=>{if(!t)return"";const[h,m]=t.split(":").map(Number);const x=h*60+m-30;return String(Math.floor(x/60)).padStart(2,"0")+":"+String(x%60).padStart(2,"0")};
+const fmtTW=ms=>{const d=new Date(ms+8*3600e3);return `${d.getUTCFullYear()}/${d.getUTCMonth()+1}/${d.getUTCDate()}（${wd[d.getUTCDay()]}）${String(d.getUTCHours()).padStart(2,"0")}:${String(d.getUTCMinutes()).padStart(2,"0")}`};
+function seasonPlan(){
+  return SEASON_2027.map(s=>{
+    const ex=events.find(e=>str(e.title).trim()===s.title)||null;
+    const tee=s.tee||ex?.teeTime||"";
+    const checkin=ex?.checkinTime||minus30(tee);
+    const fee=s.fee?`擊球費 ${s.fee.toLocaleString("en-US")}`:(ex?.fee||"");
+    const capacity=s.groups?s.groups*4:60;
+    const[y,m,d]=s.date.split("-").map(Number);
+    const data={title:s.title,venue:s.venue,
+      date:`${y}/${m}/${d}（${wd[new Date(Date.UTC(y,m-1,d)).getUTCDay()]}）`,
+      dateTs:F.Timestamp.fromMillis(seasonDateMs(s.date)),
+      teeTime:tee,checkinTime:checkin,fee,capacity,
+      opensAt:F.Timestamp.fromMillis(seasonOpensMs(s.date)),
+      closesAt:F.Timestamp.fromMillis(seasonClosesMs(s.date))};
+    let action="新增",changed=[];
+    if(ex){
+      const cmp=[["venue","球場"],["date","日期"],["teeTime","開球"],["checkinTime","報到"],["fee","球資"],["capacity","容量"]];
+      changed=cmp.filter(([k])=>str(ex[k])!==str(data[k])).map(([,label])=>label);
+      if(tm(ex,"dateTs")!==seasonDateMs(s.date))changed.push("日期");
+      if(tm(ex,"opensAt")!==seasonOpensMs(s.date))changed.push("開放時間");
+      if(tm(ex,"closesAt")!==seasonClosesMs(s.date))changed.push("截止時間");
+      changed=[...new Set(changed)];
+      action=changed.length?"更新既有":"無變更";
+    }
+    return{s,ex,data,action,changed};
+  });
+}
+function renderSeasonImport(){
+  let html=`<hr><h3>📅 匯入/更新 2027 年度賽程</h3>
+    <div class="mu">共 10 場。報名開放統一為活動日 19 天前（週一）20:00，截止為活動日 06:00（台北時間）。容量＝組數×4；11、12 月組數待確認，先以 60 人建立。開球時間/費用待確認者保留既有值或留空，之後可逐場編輯。既有場次只更新賽程欄位，不影響報名資料；可重複執行。</div>
+    <div class="row"><button type="button" id="season_preview" class="s">${seasonPreviewOn?"收起預覽":"預覽 2027 賽程"}</button>
+    <span id="season_msg" class="warn">${esc(seasonMsg)}</span></div>`;
+  if(seasonPreviewOn){
+    const plan=seasonPlan();
+    const cnt=a=>plan.filter(p=>p.action===a).length;
+    html+=`<div style="overflow-x:auto"><table style="border-collapse:collapse;font-size:13px;white-space:nowrap">
+      <tr>${["活動","日期","球場","開球","容量","開放報名","截止","動作"].map(h=>`<th style="text-align:left;padding:4px 8px;border-bottom:1px solid var(--bd)">${h}</th>`).join("")}</tr>
+      ${plan.map(p=>`<tr>
+        <td style="padding:4px 8px">${esc(p.s.title)}${p.s.note?`<div class="mu">${esc(p.s.note)}</div>`:""}</td>
+        <td style="padding:4px 8px">${esc(p.data.date)}</td>
+        <td style="padding:4px 8px">${esc(p.data.venue)}</td>
+        <td style="padding:4px 8px">${esc(p.data.teeTime||"待確認")}</td>
+        <td style="padding:4px 8px">${p.data.capacity}${p.s.groups?`（${p.s.groups}組）`:"（待確認）"}</td>
+        <td style="padding:4px 8px">${fmtTW(seasonOpensMs(p.s.date))}</td>
+        <td style="padding:4px 8px">${fmtTW(seasonClosesMs(p.s.date))}</td>
+        <td style="padding:4px 8px"><b>${p.action}</b>${p.changed.length?`<div class="mu">${esc(p.changed.join("、"))}</div>`:""}</td>
+      </tr>`).join("")}
+    </table></div>
+    <div class="row"><button type="button" id="season_import" class="p">確認匯入（新增 ${cnt("新增")}、更新 ${cnt("更新既有")}、無變更 ${cnt("無變更")}）</button></div>`;
+  }
+  return html;
+}
+function bindSeasonImport(){
+  const pv=$("season_preview");if(!pv)return;
+  pv.onclick=()=>{seasonPreviewOn=!seasonPreviewOn;$("adminbox").dataset.k="";renderAdmin()};
+  const btn=$("season_import");if(!btn)return;
+  btn.onclick=async()=>{
+    const plan=seasonPlan();
+    const todo=plan.filter(p=>p.action!=="無變更");
+    if(!todo.length){seasonMsg="全部無變更，不需匯入。";$("season_msg").textContent=seasonMsg;return}
+    if(!confirm(`確定匯入 2027 賽程？新增 ${plan.filter(p=>p.action==="新增").length} 場、更新 ${plan.filter(p=>p.action==="更新既有").length} 場。既有報名資料不受影響。`))return;
+    btn.disabled=true;
+    try{
+      const bt=F.writeBatch(db);
+      for(const p of todo){
+        const ref=p.ex?F.doc(evCol,p.ex.id):F.doc(evCol);
+        bt.set(ref,p.data,{merge:true});
+      }
+      await bt.commit();
+      seasonMsg=`匯入完成：新增 ${plan.filter(p=>p.action==="新增").length} 場、更新 ${plan.filter(p=>p.action==="更新既有").length} 場、無變更 ${plan.filter(p=>p.action==="無變更").length} 場。`;
+    }catch(e){seasonMsg="匯入失敗："+(e.code||e.message)}
+    $("adminbox").dataset.k="";renderAdmin();
+  };
 }
 function bindAdminEventForm(){
+  bindSeasonImport();
   $("as").onclick=async()=>{
     const d=evId?{...cfg}:{};
     delete d.id;
