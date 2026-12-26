@@ -130,10 +130,15 @@ const curYear=new Date().getFullYear();
 let events=[],members=[],evId=null,list=[],user=null,isAdmin=false;
 let editId=null,verifiedIds=new Set(),sessionLast4=new Map(),tab=1,adminTab="event",statsMode="year",selMember=null,schedYear="all";
 let unsub=null,cfg=null,eventsLoaded=false,draftGroups=null,draftEvId=null;
+let memberPrivate=new Map(),signupPrivate=new Map(),privateVersion=0,memberLoadSeq=0,signupLoadSeq=0,migrationMsg="";
 
 const evCol=F.collection(db,"events");
 const memCol=F.collection(db,"members");
 const sCol=(id=evId)=>F.collection(db,"events",id,"signups");
+const signupRef=(eid,id)=>F.doc(db,"events",eid,"signups",id);
+const signupPrivateRef=(eid,id)=>F.doc(db,"events",eid,"signups",id,"private","data");
+const claimRef=(eid,id,uid=user?.uid)=>F.doc(db,"events",eid,"signups",id,"editClaims",uid);
+const memberPrivateRef=id=>F.doc(db,"members",id,"private","data");
 
 // ====== 工具函式 ======
 async function sha256(str){
@@ -171,8 +176,8 @@ const PRIZE_NOTES=[
 // 修改密碼（選填）：只收手機末 4 碼，不收集、不儲存完整手機號碼
 const normalizeLast4=v=>String(v??"").replace(/[\s\-()]/g,"");
 const isValidLast4=v=>/^\d{4}$/.test(normalizeLast4(v));
-// 是否已設定修改密碼：新資料看 hasEditPassword；舊資料無此欄位但有 keyHash，視為已設定
-const hasEditPassword=p=>p?.hasEditPassword===false?false:!!p?.keyHash;
+// 是否已設定修改密碼：公開文件只留 hasEditPassword 旗標；舊資料無此欄位但有 keyHash，視為已設定
+const hasEditPassword=p=>p?.hasEditPassword===true||(p?.hasEditPassword===undefined&&!!p?.keyHash);
 // LINE 分享文字：連結只出現一次；末 4 碼僅在本次操作有輸入（記憶體中）時帶入，不儲存明文
 function shareTextFor(item){
   const url=location.href.split("#")[0]+"#e/"+evId;
@@ -239,6 +244,54 @@ const getHcp=(p)=>{
   return m&&m.handicap!==undefined&&m.handicap!==null?Number(m.handicap):null;
 };
 
+// ====== 私人子集合載入（差點/keyHash 不在公開文件） ======
+// 幹部：載入全部社員私人差點；一般使用者：不載入（公開頁面不需要）
+async function loadMemberPrivate(){
+  if(!isAdmin||!members.length)return;
+  const missing=members.filter(m=>!memberPrivate.has(m.id));
+  if(!missing.length)return;
+  const seq=++memberLoadSeq;
+  try{
+    const entries=await Promise.all(missing.map(async m=>{
+      try{const d=await F.getDoc(memberPrivateRef(m.id));return[m.id,d.exists()?d.data():null]}catch{return[m.id,null]}
+    }));
+    if(seq!==memberLoadSeq)return;
+    entries.forEach(([id,v])=>memberPrivate.set(id,v||{}));
+    members=members.map(m=>{const pv=memberPrivate.get(m.id);return pv?{...m,handicap:pv.handicap??m.handicap,history:pv.history??m.history}:m});
+    privateVersion++;render();
+  }catch{}
+}
+// 幹部：載入本場全部報名私人資料（分組/成績用差點）；本人：只載入自己的（修改表單帶入差點）
+// 跨裝置 claim 使用者讀不到私人文件，差點欄留空、儲存時不覆寫
+async function loadSignupPrivate(){
+  if(!evId||!list.length||!user)return;
+  const targets=(isAdmin?list:list.filter(p=>p.owner===user.uid)).filter(p=>!signupPrivate.has(p.id));
+  if(!targets.length)return;
+  const seq=++signupLoadSeq;
+  try{
+    const entries=await Promise.all(targets.map(async p=>{
+      try{const d=await F.getDoc(signupPrivateRef(evId,p.id));return[p.id,d.exists()?d.data():null]}catch{return[p.id,null]}
+    }));
+    if(seq!==signupLoadSeq)return;
+    entries.forEach(([id,v])=>signupPrivate.set(id,v||{}));
+    list=list.map(p=>{const pv=signupPrivate.get(p.id);return pv?{...p,handicap:pv.handicap??p.handicap}:p});
+    privateVersion++;render();
+  }catch{}
+}
+// 用姓名+末4碼建立 editClaim：Rules 以雜湊比對私人 keyHash，成功才建立
+async function tryClaim(eid,signup,name,key){
+  if(!user)return false;
+  if(isAdmin||signup.owner===user.uid)return true;
+  const ref=claimRef(eid,signup.id);
+  try{await F.deleteDoc(ref)}catch{} // 清掉舊 claim（密碼可能已變更）
+  const norm=key.trim().toUpperCase();
+  const keyHash=await sha256(normKey(name,norm));
+  try{
+    await F.setDoc(ref,{key:norm,keyHash,createdAt:F.serverTimestamp()});
+    return true;
+  }catch{return false}
+}
+
 // ====== 行事曆產生器 ======
 function parseEventRange(c){
   const base=getEventDateMs(c)||Date.now();
@@ -289,20 +342,22 @@ A.onAuthStateChanged(auth,u=>{
   user=u;
   isAdmin=!!u&&u.providerData.some(p=>p.providerId==="password");
   render();
+  if(isAdmin){loadMemberPrivate();loadSignupPrivate()}
   if(!u)A.signInAnonymously(auth).catch(e=>alert("連線失敗："+e.code));
 });
 F.onSnapshot(evCol,s=>{events=s.docs.map(d=>({id:d.id,...d.data()}));eventsLoaded=true;render()});
-F.onSnapshot(memCol,s=>{members=s.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>a.name.localeCompare(b.name,"zh-Hant"));render()});
+F.onSnapshot(memCol,s=>{members=s.docs.map(d=>{const m={id:d.id,...d.data()};const pv=memberPrivate.get(m.id);return pv?{...m,handicap:pv.handicap??m.handicap,history:pv.history??m.history}:m}).sort((a,b)=>a.name.localeCompare(b.name,"zh-Hant"));render();if(isAdmin)loadMemberPrivate()});
 
 function route(){
   const m=location.hash.match(/^#e\/(.+)$/),id=m?m[1]:null;
   if(id!==evId){
-    evId=id;list=[];editId=null;draftGroups=null;draftEvId=null;
+    evId=id;list=[];editId=null;draftGroups=null;draftEvId=null;signupPrivate=new Map();verifiedIds=new Set();
     if(unsub){unsub();unsub=null}
     $("formcard").dataset.sig="";delete $("formcard").dataset.busy;
     $("keyalert").classList.add("hide");
     if(id)unsub=F.onSnapshot(sCol(),s=>{
-      list=s.docs.map(d=>({id:d.id,...d.data()}));
+      list=s.docs.map(d=>{const p={id:d.id,...d.data()};const pv=signupPrivate.get(p.id);return pv?{...p,handicap:pv.handicap??p.handicap}:p});
+      loadSignupPrivate();
       if(!cfg?.finalGroups){draftGroups=null} // 未鎖定前，每次名單異動都重新檢視暗號排組
       render();
     });
@@ -557,7 +612,7 @@ function updateMemberBadge(r){
   const m=getMember(name);
   if(m){
     stEl.innerHTML=`<span class="badge" style="color:var(--ac)">✓ 社員</span>`;
-    if(hcpIn.value===""&&m.handicap!==undefined&&m.handicap!==null)hcpIn.value=m.handicap;
+    if(isAdmin&&hcpIn.value===""&&m.handicap!==undefined&&m.handicap!==null)hcpIn.value=m.handicap;
   }else if(members.length){
     stEl.innerHTML=`<span class="badge warn">來賓</span>`;
   }else{
@@ -609,7 +664,7 @@ function renderForm(){
     return;
   }
 
-  const sig=evId+"|"+(editId||"new")+"|open";
+  const sig=evId+"|"+(editId||"new")+"|open|"+(editId&&signupPrivate.has(editId)?"pv":"");
   if(card.dataset.sig===sig)return;
   card.dataset.sig=sig;
 
@@ -651,24 +706,26 @@ async function prefillFromPast(){
   const name=$("pf_name").value.trim(),key=$("pf_key").value.trim();
   if(!name||!key){$("pf_msg").textContent="請輸入姓名與手機末 4 碼";return}
   $("pf_msg").textContent="查詢中...";
-  const targetHash=await sha256(normKey(name,key));
   const sortedEvs=[...events].sort((a,b)=>getEventDateMs(b)-getEventDateMs(a));
   for(const ev of sortedEvs){
     const snap=await F.getDocs(sCol(ev.id));
-    const found=snap.docs.map(d=>d.data()).find(d=>d.name.trim()===name&&d.keyHash===targetHash);
-    if(found){
+    const candidates=snap.docs.map(d=>({id:d.id,...d.data()})).filter(d=>d.name.trim()===name);
+    for(const found of candidates){
+      // 以 editClaim 驗證密碼（Rules 比對私人 keyHash），不再讀公開 keyHash
+      if(!(await tryClaim(ev.id,found,name,key)))continue;
       const r0=document.querySelector("#rows .r");
       r0.querySelector(".n").value=found.name;
       r0.querySelector(".m").value=found.meal||"餐";
       r0.querySelector(".x").value=found.gender||"男";
       r0.querySelector(".nt").value=found.note||"";
-      r0.querySelector(".ph").value=/^\d{4}$/.test(key)?key:""; // 只帶入使用者剛輸入驗證的末4碼，不讀取/儲存完整手機
+      r0.querySelector(".ph").value=/^\d{4}$/.test(key)?key:"";
       const vg=r0.querySelector(".vg");
       vg.checked=!!found.vegetarian&&(found.meal||"餐")==="餐";
       vg.disabled=(found.meal||"餐")==="不餐";
       r0.querySelector(".veg")?.classList.toggle("off",vg.disabled);
+      // 差點只有幹部（或舊資料）帶入；跨裝置使用者讀不到私人差點，留空即可
       const m=getMember(name);
-      r0.querySelector(".hcp").value=m&&m.handicap!==undefined?m.handicap:(found.handicap??"");
+      r0.querySelector(".hcp").value=isAdmin&&m&&m.handicap!==undefined?m.handicap:(found.handicap??"");
       updateMemberBadge(r0);
       $("pf_msg").textContent=`已帶入「${ev.title}」的報名設定！`;
       return;
@@ -735,11 +792,28 @@ async function submit(){
   try{
     if(editId){
       const d=parsed[0];
-      const rk=d.rawKey;delete d.rawKey;
-      if(rk){d.keyHash=await sha256(normKey(d.name,rk));d.hasEditPassword=true;if(isValidLast4(rk))sessionLast4.set(editId,normalizeLast4(rk))}
-      // 留空＝不變更原密碼；同時清除舊版可能存下的完整手機欄位
-      d.phone=F.deleteField();
-      await F.updateDoc(F.doc(sCol(),editId),d);
+      const orig=list.find(x=>x.id===editId)||{};
+      // 改名且本次已知末4碼時，同步以新姓名重算雜湊，否則之後查不到
+      const rk=d.rawKey||(orig.name&&orig.name!==d.name?sessionLast4.get(editId)||null:null);delete d.rawKey;
+      const handicap=d.handicap;delete d.handicap;
+      // 公開文件：不含 keyHash/差點/手機；順便清掉舊版可能留下的敏感欄位
+      d.keyHash=F.deleteField();d.handicap=F.deleteField();d.phone=F.deleteField();
+      if(rk){d.hasEditPassword=true;if(isValidLast4(rk))sessionLast4.set(editId,normalizeLast4(rk))}
+      const b=F.writeBatch(db);
+      b.update(signupRef(evId,editId),d);
+      // 私人文件：keyHash 與差點
+      const canReadPrivate=isAdmin||orig.owner===user.uid||(signupPrivate.get(editId)&&"handicap" in signupPrivate.get(editId));
+      const pv={owner:signupPrivate.get(editId)?.owner||orig.owner||user.uid};
+      if(rk)pv.keyHash=await sha256(normKey(d.name,rk));
+      // 差點：有填就更新；留空且讀不到原值（跨裝置）時不覆寫，避免洗掉原差點
+      if(handicap!==null||canReadPrivate)pv.handicap=handicap;
+      b.set(signupPrivateRef(evId,editId),pv,{merge:true});
+      await b.commit();
+      signupPrivate.delete(editId);
+      // 換了密碼後舊 claim 失效，重新建立新 claim（跨裝置使用者）
+      if(rk&&!isAdmin&&orig.owner!==user.uid){
+        await tryClaim(evId,{...orig,name:d.name},d.name,rk);
+      }
       editId=null;
     }else{
       const b=F.writeBatch(db);
@@ -750,10 +824,12 @@ async function submit(){
           status:(baseCount+i)<cap?"正取":"候補",hasPassword:!!item.rawKey,password:item.rawKey||""});
       });
       for(const item of parsed){
-        // 有填末4碼：keyHash=SHA-256(姓名::末4碼)；沒填：隨機金鑰（不顯示，同手機靠 owner 認證）
+        // 公開文件不含 keyHash/差點；私人子集合存 keyHash 與差點，同一 batch 原子寫入
         const keyHash=await sha256(normKey(item.name,item.rawKey||genKey()));
-        const{rawKey,...docData}=item;
-        b.set(F.doc(sCol()),{...docData,keyHash,hasEditPassword:!!rawKey,owner:user.uid,createdAt:F.serverTimestamp()});
+        const{rawKey,handicap,...docData}=item;
+        const ref=F.doc(sCol());
+        b.set(ref,{...docData,hasEditPassword:!!rawKey,owner:user.uid,createdAt:F.serverTimestamp()});
+        b.set(signupPrivateRef(evId,ref.id),{keyHash,handicap,owner:user.uid});
       }
       await b.commit();
       const ka=$("keyalert");
@@ -804,15 +880,17 @@ function renderMineBox(){
     $("vk_btn").onclick=async()=>{
       const name=$("vk_name").value.trim(),key=$("vk_key").value.trim();
       if(!name||!key){$("vk_msg").textContent="請輸入姓名與手機末 4 碼";return}
-      const targetHash=await sha256(normKey(name,key));
-      const matched=list.filter(p=>p.name.trim()===name&&p.keyHash===targetHash);
-      if(!matched.length){$("vk_msg").textContent="姓名或手機末 4 碼不符，請重新確認";return}
-      matched.forEach(p=>{verifiedIds.add(p.id);if(isValidLast4(key))sessionLast4.set(p.id,normalizeLast4(key))});
-      for(const p of matched){
-        if(user&&p.owner!==user.uid){
-          try{await F.updateDoc(F.doc(sCol(),p.id),{owner:user.uid,keyHash:p.keyHash})}catch{}
+      $("vk_msg").textContent="驗證中...";
+      const candidates=list.filter(p=>p.name.trim()===name);
+      let ok=0;
+      for(const p of candidates){
+        if(await tryClaim(evId,p,name,key)){
+          verifiedIds.add(p.id);
+          if(isValidLast4(key))sessionLast4.set(p.id,normalizeLast4(key));
+          ok++;
         }
       }
+      if(!ok){$("vk_msg").textContent="姓名或手機末 4 碼不符，請重新確認";return}
       $("vk_msg").textContent="驗證成功！已解鎖下方修改與取消按鈕";
       renderMineBox();renderLists();
     };
@@ -831,8 +909,19 @@ document.addEventListener("click",async e=>{
     $("formcard").scrollIntoView({behavior:"smooth"});
   }
   if(t.dataset.d&&confirm("確定要取消並刪除此筆報名嗎？")){
-    try{await F.deleteDoc(F.doc(sCol(),t.dataset.d))}
-    catch(x){alert("取消失敗（可能已過截止時間）："+x.code)}
+    try{
+      const b=F.writeBatch(db);
+      b.delete(signupRef(evId,t.dataset.d));
+      b.delete(signupPrivateRef(evId,t.dataset.d));
+      if(isAdmin){
+        // 幹部刪除時一併清掉所有 editClaim
+        try{const cs=await F.getDocs(F.collection(db,"events",evId,"signups",t.dataset.d,"editClaims"));cs.forEach(c=>b.delete(c.ref))}catch{}
+      }else if(user){
+        b.delete(claimRef(evId,t.dataset.d));
+      }
+      await b.commit();
+      verifiedIds.delete(t.dataset.d);signupPrivate.delete(t.dataset.d);
+    }catch(x){alert("取消失敗（可能已過截止時間，或請聯絡幹部代為取消）")}
   }
 });
 
@@ -875,7 +964,7 @@ function renderAdmin(){
     return;
   }
 
-  const sig=[isAdmin,evId,!!cfg,adminTab,statsMode,selMember,members.length,list.length,!!cfg?.finalGroups].join("|");
+  const sig=[isAdmin,evId,!!cfg,adminTab,statsMode,selMember,members.length,list.length,!!cfg?.finalGroups,privateVersion].join("|");
   if(b.dataset.k===sig)return;
   b.dataset.k=sig;
 
@@ -955,7 +1044,11 @@ function bindAdminEventForm(){
     if(!confirm("確定刪除此活動與所有報名資料？無法復原"))return;
     try{
       const bt=F.writeBatch(db);
-      list.forEach(p=>bt.delete(F.doc(sCol(),p.id)));
+      for(const p of list){
+        bt.delete(signupRef(evId,p.id));
+        bt.delete(signupPrivateRef(evId,p.id));
+        try{const cs=await F.getDocs(F.collection(db,"events",evId,"signups",p.id,"editClaims"));cs.forEach(c=>bt.delete(c.ref))}catch{}
+      }
       bt.delete(F.doc(evCol,evId));
       await bt.commit();
       location.hash="";
@@ -1095,7 +1188,8 @@ function bindAdminScores(){
       const netScore=oldH!==null?Number((score-oldH).toFixed(1)):null;
       const newHcp=newHVal!==""?Number(newHVal):null;
 
-      bt.update(F.doc(sCol(),pid),{score,netScore,postHandicap:newHcp});
+      bt.update(signupRef(evId,pid),{score,netScore,postHandicap:F.deleteField()});
+      bt.set(signupPrivateRef(evId,pid),{postHandicap:newHcp},{merge:true});
       updatedCount++;
 
       // 若為社員名冊人員且有結算新差點，同步寫入社員差點歷史走勢
@@ -1106,13 +1200,15 @@ function bindAdminScores(){
         const entry={date:evDateStr,handicap:newHcp,score,eventId:evId,note:cfg.title||""};
         if(idx>=0)history[idx]=entry;else history.push(entry);
         history.sort((a,b)=>a.date.localeCompare(b.date));
-        bt.set(F.doc(memCol,m.id),{...m,handicap:newHcp,history,updatedAt:F.serverTimestamp()});
+        bt.set(F.doc(memCol,m.id),{name:m.name,handicap:F.deleteField(),history:F.deleteField(),updatedAt:F.serverTimestamp()},{merge:true});
+        bt.set(memberPrivateRef(m.id),{handicap:newHcp,history,updatedAt:F.serverTimestamp()},{merge:true});
       }
     }
 
     if(!updatedCount){$("sc_msg").textContent="請先輸入至少一位球友的總桿成績";return}
     try{
       await bt.commit();
+      memberPrivate=new Map();signupPrivate=new Map();loadMemberPrivate();loadSignupPrivate();
       $("sc_msg").textContent=`已儲存 ${updatedCount} 筆成績，並同步更新社員差點！`;
     }catch(e){$("sc_msg").textContent="儲存失敗："+e.code}
   };
@@ -1159,7 +1255,12 @@ function renderAdminMembers(){
     }
   }
 
-  return `<h3>社員名冊與差點表（共 ${members.length} 位社員）</h3>
+  return `<div class="pcard">
+      <b>🔐 欄位拆分遷移（第二階段）</b>
+      <div class="mu">把舊資料的 keyHash／差點／差點歷史搬到私人子集合，並從公開文件刪除。已遷移的會自動跳過，可重複執行。發布新版 Rules 與程式後，幹部登入執行一次即可。</div>
+      <div class="row"><button type="button" id="m_migrate" class="p">執行欄位拆分遷移</button><span id="m_migmsg" class="warn">${esc(migrationMsg)}</span></div>
+    </div>
+    <h3>社員名冊與差點表（共 ${members.length} 位社員）</h3>
     <div class="mu">此名冊用於前台自動判斷「社員／來賓」，並記錄各社員差點變化。</div>
 
     <div class="pcard">
@@ -1199,7 +1300,67 @@ function renderAdminMembers(){
       }).join("")||'<tr><td colspan="4" class="mu">尚無社員資料，請使用上方批次匯入或單筆新增</td></tr>'}</tbody>
     </table></div>`;
 }
+async function runFieldMigration(){
+  if(!confirm("確定執行欄位拆分遷移？會把 keyHash／差點搬到私人子集合並清除公開文件中的敏感欄位。可重複執行，已遷移的自動跳過。"))return;
+  const msg=$("m_migmsg");msg.textContent="遷移中，請勿關閉頁面...";
+  let scanned=0,migrated=0,skipped=0,ops=[];
+  const flush=async()=>{if(!ops.length)return;const bt=F.writeBatch(db);ops.forEach(fn=>fn(bt));await bt.commit();ops=[]};
+  const push=async fn=>{ops.push(fn);if(ops.length>=400)await flush()};
+  try{
+    // 社員名冊
+    for(const m of members){
+      scanned++;
+      const rawSnap=await F.getDoc(F.doc(memCol,m.id));
+      const raw=rawSnap.exists()?rawSnap.data():{};
+      const pvSnap=await F.getDoc(memberPrivateRef(m.id));
+      const pv=pvSnap.exists()?pvSnap.data():null;
+      const legacyHcp="handicap" in raw?raw.handicap:undefined;
+      const legacyHist=Array.isArray(raw.history)?raw.history:undefined;
+      const needPrivate=!pv;
+      const needClean=legacyHcp!==undefined||legacyHist!==undefined;
+      if(!needPrivate&&!needClean){skipped++;continue}
+      const handicap=pv?.handicap??legacyHcp??null;
+      const history=pv?.history??legacyHist??[];
+      await push(bt=>{
+        bt.set(memberPrivateRef(m.id),{handicap,history,updatedAt:F.serverTimestamp()},{merge:true});
+        bt.set(F.doc(memCol,m.id),{name:raw.name||m.name,handicap:F.deleteField(),history:F.deleteField(),updatedAt:F.serverTimestamp()},{merge:true});
+      });
+      migrated++;
+    }
+    // 各場報名
+    for(const ev of events){
+      const snap=await F.getDocs(sCol(ev.id));
+      for(const d of snap.docs){
+        scanned++;
+        const pub=d.data();
+        const pvSnap=await F.getDoc(signupPrivateRef(ev.id,d.id));
+        const pv=pvSnap.exists()?pvSnap.data():null;
+        const hasLegacy=("keyHash" in pub)||("handicap" in pub)||("phone" in pub);
+        if(pv&&!hasLegacy){skipped++;continue}
+        const keyHash=pv?.keyHash||pub.keyHash||await sha256(normKey(pub.name||"",genKey()));
+        const handicap=pv&&"handicap" in pv?pv.handicap:(pub.handicap??null);
+        const owner=pv?.owner||pub.owner||user.uid;
+        await push(bt=>{
+          bt.set(signupPrivateRef(ev.id,d.id),{keyHash,handicap,owner},{merge:true});
+          const upd={keyHash:F.deleteField(),handicap:F.deleteField(),phone:F.deleteField()};
+          if(pub.hasEditPassword===undefined)upd.hasEditPassword=!!pub.keyHash;
+          bt.update(signupRef(ev.id,d.id),upd);
+        });
+        migrated++;
+      }
+    }
+    await flush();
+    migrationMsg=`遷移完成：掃描 ${scanned} 筆、遷移 ${migrated} 筆、已遷移跳過 ${skipped} 筆。請重新整理頁面後驗證跨裝置修改。`;
+    msg.textContent=migrationMsg;
+    memberPrivate=new Map();signupPrivate=new Map();
+    loadMemberPrivate();loadSignupPrivate();
+  }catch(e){
+    migrationMsg="遷移失敗（已完成的部分可重跑補齊）："+(e.code||e.message);
+    msg.textContent=migrationMsg;
+  }
+}
 function bindAdminMembers(){
+  if($("m_migrate"))$("m_migrate").onclick=runFieldMigration;
   $("m_csv").onchange=async e=>{
     const f=e.target.files?.[0];if(!f)return;
     $("m_bulk").value=await f.text();
@@ -1223,7 +1384,8 @@ function bindAdminMembers(){
         history.push({date:today,handicap:hcp,note:"名冊匯入"});
       }
       const finalHcp=hcp!==null?hcp:(existing?.handicap??null);
-      bt.set(F.doc(memCol,docId),{name,handicap:finalHcp,history,updatedAt:F.serverTimestamp()});
+      bt.set(F.doc(memCol,docId),{name,handicap:F.deleteField(),history:F.deleteField(),updatedAt:F.serverTimestamp()},{merge:true});
+      bt.set(memberPrivateRef(docId),{handicap:finalHcp,history,updatedAt:F.serverTimestamp()},{merge:true});
       cnt++;
     }
     try{
@@ -1244,13 +1406,21 @@ function bindAdminMembers(){
       history.sort((a,b)=>a.date.localeCompare(b.date));
     }
     const docId=existing?existing.id:encodeURIComponent(name);
-    await F.setDoc(F.doc(memCol,docId),{name,handicap:hcp,history,updatedAt:F.serverTimestamp()});
+    const bt2=F.writeBatch(db);
+    bt2.set(F.doc(memCol,docId),{name,handicap:F.deleteField(),history:F.deleteField(),updatedAt:F.serverTimestamp()},{merge:true});
+    bt2.set(memberPrivateRef(docId),{handicap:hcp,history,updatedAt:F.serverTimestamp()},{merge:true});
+    await bt2.commit();
     selMember=name;$("adminbox").dataset.k="";renderAdmin();
   };
   document.querySelectorAll("[data-mview]").forEach(btn=>btn.onclick=()=>{selMember=btn.dataset.mview;$("adminbox").dataset.k="";renderAdmin()});
   document.querySelectorAll("[data-medit]").forEach(btn=>btn.onclick=()=>{$("mn").value=btn.dataset.medit;$("mh").value=btn.dataset.mhcp;$("mn").focus()});
   document.querySelectorAll("[data-mdel]").forEach(btn=>btn.onclick=async()=>{
-    if(confirm("確定刪除此社員資料？"))await F.deleteDoc(F.doc(memCol,btn.dataset.mdel));
+    if(confirm("確定刪除此社員資料？")){
+      const bt3=F.writeBatch(db);
+      bt3.delete(F.doc(memCol,btn.dataset.mdel));
+      bt3.delete(memberPrivateRef(btn.dataset.mdel));
+      await bt3.commit();
+    }
   });
 }
 
