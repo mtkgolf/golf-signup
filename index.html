@@ -131,6 +131,8 @@ let events=[],members=[],evId=null,list=[],user=null,isAdmin=false;
 let editId=null,verifiedIds=new Set(),sessionLast4=new Map(),tab=1,adminTab="event",statsMode="year",selMember=null,schedYear="all";
 let unsub=null,cfg=null,eventsLoaded=false,draftGroups=null,draftEvId=null;
 let memberPrivate=new Map(),signupPrivate=new Map(),privateVersion=0,memberLoadSeq=0,signupLoadSeq=0,migrationMsg="";
+let authReadyResolve;const authReady=new Promise(r=>authReadyResolve=r);
+const waitAuth=()=>user?Promise.resolve(user):Promise.race([authReady,new Promise(r=>setTimeout(()=>r(null),8000))]);
 
 const evCol=F.collection(db,"events");
 const memCol=F.collection(db,"members");
@@ -279,17 +281,29 @@ async function loadSignupPrivate(){
   }catch{}
 }
 // 用姓名+末4碼建立 editClaim：Rules 以雜湊比對私人 keyHash，成功才建立
-async function tryClaim(eid,signup,name,key){
-  if(!user)return false;
-  if(isAdmin||signup.owner===user.uid)return true;
+async function tryClaimDetailed(eid,signup,name,key){
+  await waitAuth();
+  if(!user)return{ok:false,reason:"noauth"};
+  if(isAdmin||signup.owner===user.uid)return{ok:true,reason:"owner"};
   const ref=claimRef(eid,signup.id);
   try{await F.deleteDoc(ref)}catch{} // 清掉舊 claim（密碼可能已變更）
-  const norm=key.trim().toUpperCase();
-  const keyHash=await sha256(normKey(name,norm));
+  const norm=normalizeLast4(key).toUpperCase();
+  // 雜湊一律用資料庫裡存的姓名（大小寫/空白以存檔為準），避免輸入大小寫不同就查不到
+  const storedName=(signup.name||name).trim();
+  const keyHash=await sha256(normKey(storedName,norm));
+  // 舊資料（尚未遷移）公開文件還留有 keyHash，可先在前端比對，作為過渡期 fallback
+  const legacyMatch=!!signup.keyHash&&signup.keyHash===keyHash;
   try{
     await F.setDoc(ref,{key:norm,keyHash,createdAt:F.serverTimestamp()});
-    return true;
-  }catch{return false}
+    return{ok:true,reason:"claim"};
+  }catch(e){
+    if(legacyMatch)return{ok:true,reason:"legacy",code:e.code};
+    return{ok:false,reason:"denied",code:e.code};
+  }
+}
+async function tryClaim(eid,signup,name,key){
+  const r=await tryClaimDetailed(eid,signup,name,key);
+  return r.ok;
 }
 
 // ====== 行事曆產生器 ======
@@ -340,6 +354,7 @@ const calButtonsHtml=c=>`<a class="calbtn" href="${gcalUrl(c)}" target="_blank" 
 // ====== 認證與即時監聽 ======
 A.onAuthStateChanged(auth,u=>{
   user=u;
+  if(u)authReadyResolve(u);
   isAdmin=!!u&&u.providerData.some(p=>p.providerId==="password");
   render();
   if(isAdmin){loadMemberPrivate();loadSignupPrivate()}
@@ -709,7 +724,7 @@ async function prefillFromPast(){
   const sortedEvs=[...events].sort((a,b)=>getEventDateMs(b)-getEventDateMs(a));
   for(const ev of sortedEvs){
     const snap=await F.getDocs(sCol(ev.id));
-    const candidates=snap.docs.map(d=>({id:d.id,...d.data()})).filter(d=>d.name.trim()===name);
+    const candidates=snap.docs.map(d=>({id:d.id,...d.data()})).filter(d=>d.name.trim().toLowerCase()===name.toLowerCase());
     for(const found of candidates){
       // 以 editClaim 驗證密碼（Rules 比對私人 keyHash），不再讀公開 keyHash
       if(!(await tryClaim(ev.id,found,name,key)))continue;
@@ -881,17 +896,29 @@ function renderMineBox(){
       const name=$("vk_name").value.trim(),key=$("vk_key").value.trim();
       if(!name||!key){$("vk_msg").textContent="請輸入姓名與手機末 4 碼";return}
       $("vk_msg").textContent="驗證中...";
-      const candidates=list.filter(p=>p.name.trim()===name);
-      let ok=0;
+      const candidates=list.filter(p=>p.name.trim().toLowerCase()===name.toLowerCase());
+      if(!candidates.length){$("vk_msg").textContent="查無此姓名的報名，請確認姓名是否與報名時填寫的一致";return}
+      if(candidates.every(p=>!hasEditPassword(p))){$("vk_msg").textContent="此報名未設定修改密碼，換裝置無法查詢，請聯絡幹部代為修改";return}
+      let ok=0,legacyOk=false,lastReason="";
       for(const p of candidates){
-        if(await tryClaim(evId,p,name,key)){
+        const r=await tryClaimDetailed(evId,p,name,key);
+        lastReason=r.reason;
+        if(r.ok){
           verifiedIds.add(p.id);
           if(isValidLast4(key))sessionLast4.set(p.id,normalizeLast4(key));
+          if(r.reason==="legacy")legacyOk=true;
           ok++;
         }
       }
-      if(!ok){$("vk_msg").textContent="姓名或手機末 4 碼不符，請重新確認";return}
-      $("vk_msg").textContent="驗證成功！已解鎖下方修改與取消按鈕";
+      if(!ok){
+        $("vk_msg").textContent=lastReason==="noauth"
+          ?"系統連線中，請稍後再試一次"
+          :"密碼不符，請確認手機末 4 碼是否正確（若確定正確，可能是系統尚未完成設定，請聯絡幹部）";
+        return;
+      }
+      $("vk_msg").textContent=legacyOk
+        ?"驗證成功！已解鎖修改與取消（提醒幹部：系統尚未完成欄位拆分遷移，請到後台執行遷移）"
+        :"驗證成功！已解鎖下方修改與取消按鈕";
       renderMineBox();renderLists();
     };
   }
@@ -1258,6 +1285,7 @@ function renderAdminMembers(){
   return `<div class="pcard">
       <b>🔐 欄位拆分遷移（第二階段）</b>
       <div class="mu">把舊資料的 keyHash／差點／差點歷史搬到私人子集合，並從公開文件刪除。已遷移的會自動跳過，可重複執行。發布新版 Rules 與程式後，幹部登入執行一次即可。</div>
+      ${list.some(p=>p.keyHash||p.phone)?'<div class="warn">⚠️ 偵測到本場仍有尚未遷移的舊報名資料（公開文件含 keyHash／手機），請執行下方遷移；遷移前跨裝置查詢僅能用舊方式驗證。</div>':""}
       <div class="row"><button type="button" id="m_migrate" class="p">執行欄位拆分遷移</button><span id="m_migmsg" class="warn">${esc(migrationMsg)}</span></div>
     </div>
     <h3>社員名冊與差點表（共 ${members.length} 位社員）</h3>
