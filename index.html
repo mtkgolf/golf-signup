@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>球敘報名</title>
+<title>發發隊 球敘報名系統</title>
 <style>
 :root{--bg:#f4f6f4;--card:#fff;--sub:#eef2ef;--tx:#1b2820;--mu:#637368;--ac:#1b6e44;--bd:#dce3de;--warn:#b4531a;--err:#c92a2a;--errbg:#fff5f5;--okbg:#eaf7f0;--herobg:linear-gradient(135deg,#174e33 0%,#236b47 100%);--herotx:#ffffff;--herosub:#d5eadf}
 @media(prefers-color-scheme:dark){:root{--bg:#111613;--card:#1a221d;--sub:#232e27;--tx:#e8efe9;--mu:#93a398;--ac:#4cc38a;--bd:#2c3a31;--warn:#f0a070;--err:#ff8787;--errbg:#2b1a1a;--okbg:#182b21;--herobg:linear-gradient(135deg,#163d2a 0%,#1f573b 100%);--herotx:#f2f8f4;--herosub:#b7d8c6}}
@@ -54,8 +54,8 @@ ol{margin:0;padding-left:24px}li{padding:3px 0}.tag{font-size:12px;color:var(--m
 <!-- 首頁 -->
 <div id="home">
   <div class="card">
-    <h1>高爾夫球社・球敘報名系統</h1>
-    <div class="mu">選擇場次進行線上報名，或將年度賽程一鍵加入行事曆</div>
+    <h1>發發隊 球敘報名系統</h1>
+    <div class="mu">目前開放報名的場次在下方，完整賽程請看年度總覽</div>
   </div>
   <div id="neterr"></div>
   <div id="evlist"></div>
@@ -524,8 +524,9 @@ function renderHome(){
     else{$("evlist").innerHTML='<div class="card mu">載入中，請稍候…</div>';$("yrsched").innerHTML='<h2>年度球敘賽程總覽</h2><div class="mu">載入中，請稍候…</div>'}
     return;
   }
-  const up=events.filter(e=>state(e)[1]>0).sort((a,b)=>getEventDateMs(a)-getEventDateMs(b));
-  $("evlist").innerHTML=up.map(e=>{
+  const up=events.filter(e=>state(e)[1]===2).sort((a,b)=>getEventDateMs(a)-getEventDateMs(b));
+  const nextUp=events.filter(e=>state(e)[1]===1).sort((a,b)=>tm(a,"opensAt")-tm(b,"opensAt"))[0];
+  $("evlist").innerHTML='<h2 style="margin:14px 0 4px">🟢 目前開放報名</h2>'+(up.map(e=>{
     const[st,k]=state(e);
     const tStr=formatTimeSummary(e);
     return `<div class="card">
@@ -536,7 +537,7 @@ function renderHome(){
       </a>
       <div style="margin-top:6px">${calButtonsHtml(e)}</div>
     </div>`;
-  }).join("")||'<div class="card mu">目前沒有開放或即將開放的球敘</div>';
+  }).join("")||`<div class="card mu">目前沒有開放報名的球敘${nextUp?`，下一場「${esc(nextUp.title||"")}」將於 ${fmt(tm(nextUp,"opensAt"))} 開放`:""}。完整賽程請看下方年度總覽。</div>`);
 
   const years=[...new Set(events.map(e=>{const ms=getEventDateMs(e);return ms?new Date(ms).getFullYear():null}).filter(Boolean))].sort((a,b)=>a-b);
   const allSorted=[...events].sort((a,b)=>getEventDateMs(a)-getEventDateMs(b));
