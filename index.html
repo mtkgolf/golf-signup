@@ -552,13 +552,14 @@ function renderHome(){
 
   $("yrsched").innerHTML=`<h2>年度球敘賽程總覽</h2>${filterBar}`+(filtered.length?
     `<div style="overflow-x:auto"><table class="tbl">
-      <thead><tr><th>日期／時間</th><th>場次與球場</th><th>報名狀態</th><th>行事曆</th></tr></thead>
+      <thead><tr><th>日期／時間</th><th>場次與球場</th><th>開放組數</th><th>報名狀態</th><th>行事曆</th></tr></thead>
       <tbody>${filtered.map(e=>{
         const[st,k]=state(e);
         const tStr=formatTimeSummary(e);
         return `<tr>
           <td style="white-space:nowrap">${esc(e.date||"未定")}${tStr?`<div class="mu">${esc(tStr)}</div>`:""}</td>
           <td><a href="#e/${e.id}" style="font-weight:600;color:var(--tx)">${esc(e.title||"未命名場次")}</a><div class="mu">${esc(e.venue||"")}</div></td>
+          <td style="white-space:nowrap">${(+e.capacity>0)?((+e.capacity%4===0)?`<b>${+e.capacity/4} 組</b><div class="mu">${+e.capacity} 人</div>`:`<b>${+e.capacity} 人</b>`):"待確認"}</td>
           <td><span class="badge ${k===2?"":"warn"}">${st}</span>${e.closesAt?`<div class="mu">截止：${fmt(tm(e,"closesAt"))}</div>`:""}</td>
           <td>${calButtonsHtml(e)}</td>
         </tr>`;
