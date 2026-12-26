@@ -128,7 +128,7 @@ const wd="日一二三四五六";
 const curYear=new Date().getFullYear();
 
 let events=[],members=[],evId=null,list=[],user=null,isAdmin=false;
-let editId=null,verifiedIds=new Set(),tab=1,adminTab="event",statsMode="year",selMember=null,schedYear="all";
+let editId=null,verifiedIds=new Set(),sessionLast4=new Map(),tab=1,adminTab="event",statsMode="year",selMember=null,schedYear="all";
 let unsub=null,cfg=null,eventsLoaded=false,draftGroups=null,draftEvId=null;
 
 const evCol=F.collection(db,"events");
@@ -157,7 +157,7 @@ const PRIZES=[
   {name:"🐦 小鳥獎",desc:"每隻 birdie",amt:200,unit:"／隻"},
   {name:"🦅 老鷹獎",desc:"每隻 eagle",amt:1000,unit:"／隻"},
   {name:"三桿洞近洞獎",desc:"每洞一名，第一桿最接近洞者",amt:200},
-  {name:"四桿洞二近獎",desc:"每洞一名，第二桿最接近洞者",amt:200},
+  {name:"四桿洞二近獎",desc:"每洞一名，第二桿最接近洞者",amt:2000},
   {name:"五桿洞遠距獎",desc:"每洞一名，開球距離最遠且停在球道上",amt:200},
   {name:"女子參加獎",desc:"女生若無領到總桿／淨桿獎者",amt:200},
 ];
@@ -173,17 +173,19 @@ const normalizeLast4=v=>String(v??"").replace(/[\s\-()]/g,"");
 const isValidLast4=v=>/^\d{4}$/.test(normalizeLast4(v));
 // 是否已設定修改密碼：新資料看 hasEditPassword；舊資料無此欄位但有 keyHash，視為已設定
 const hasEditPassword=p=>p?.hasEditPassword===false?false:!!p?.keyHash;
-// LINE 分享文字（不含末 4 碼本身）
+// LINE 分享文字：連結只出現一次；末 4 碼僅在本次操作有輸入（記憶體中）時帶入，不儲存明文
 function shareTextFor(item){
   const url=location.href.split("#")[0]+"#e/"+evId;
   const mealTxt=item.meal==="餐"?"用餐"+(item.vegetarian?"🥬素食":""):"不餐";
-  return `🏌️ 我的球敘報名\n${cfg?.title||""}\n${cfg?.date||""} ${cfg?.venue||""}\n${item.name}・${item.status||"正取"}・${mealTxt}\n👉 修改或取消報名：${url}\n修改密碼是你的手機末4碼（如果有填）`;
+  const pw=isValidLast4(item.password||"")?normalizeLast4(item.password):"";
+  const pwLine=pw?`修改密碼（手機末4碼）：${pw}`:"修改密碼是你的手機末4碼（如果有填）";
+  return `🏌️ 我的球敘報名\n${cfg?.title||""}\n${cfg?.date||""} ${cfg?.venue||""}\n${item.name}・${item.status||"正取"}・${mealTxt}\n👉 修改或取消報名：${url}\n${pwLine}`;
 }
 async function shareToLine(item,btn){
   const text=shareTextFor(item);
-  const url=location.href.split("#")[0]+"#e/"+evId;
   if(navigator.share){
-    try{await navigator.share({title:"我的球敘報名",text,url});return}catch(e){if(e?.name==="AbortError")return}
+    // 只傳 text（內含連結一次），不要再傳 url，否則 LINE 會附上第二個相同連結
+    try{await navigator.share({title:"我的球敘報名",text});return}catch(e){if(e?.name==="AbortError")return}
   }
   // 後備：直接開 LINE 分享頁；若被瀏覽器擋下，改複製文字
   const win=window.open("https://line.me/R/share?text="+encodeURIComponent(text),"_blank");
@@ -734,7 +736,7 @@ async function submit(){
     if(editId){
       const d=parsed[0];
       const rk=d.rawKey;delete d.rawKey;
-      if(rk){d.keyHash=await sha256(normKey(d.name,rk));d.hasEditPassword=true}
+      if(rk){d.keyHash=await sha256(normKey(d.name,rk));d.hasEditPassword=true;if(isValidLast4(rk))sessionLast4.set(editId,normalizeLast4(rk))}
       // 留空＝不變更原密碼；同時清除舊版可能存下的完整手機欄位
       d.phone=F.deleteField();
       await F.updateDoc(F.doc(sCol(),editId),d);
@@ -745,7 +747,7 @@ async function submit(){
       const shareItems=[];
       parsed.forEach((item,i)=>{
         shareItems.push({name:item.name,meal:item.meal,vegetarian:item.vegetarian,
-          status:(baseCount+i)<cap?"正取":"候補",hasPassword:!!item.rawKey});
+          status:(baseCount+i)<cap?"正取":"候補",hasPassword:!!item.rawKey,password:item.rawKey||""});
       });
       for(const item of parsed){
         // 有填末4碼：keyHash=SHA-256(姓名::末4碼)；沒填：隨機金鑰（不顯示，同手機靠 owner 認證）
@@ -759,7 +761,8 @@ async function submit(){
       ka.innerHTML=`<b>✅ 報名成功！</b>
         <div class="mu">把報名資訊傳到 LINE 給自己保存，之後點連結就能回來修改。有填修改密碼（手機末 4 碼）的人，換手機也能用「姓名＋末4碼」叫出修改；沒填的人，同手機會自動記住，修改請找幹部。不會操作？請聯絡幹部代為修改。</div>
         <ul style="margin:6px 0;padding-left:20px">${shareItems.map(k=>`<li><b>${esc(k.name)}</b>：${esc(k.status)}・${k.meal==="餐"?"用餐"+(k.vegetarian?"🥬素食":""):"不餐"}・修改密碼${k.hasPassword?"已設定（手機末 4 碼）":"未設定"}</li>`).join("")}</ul>
-        ${shareItems.map((k,i)=>`<button type="button" class="sharebtn" data-shareidx="${i}">💬 傳到 LINE 給自己${shareItems.length>1?"（"+esc(k.name)+"）":""}</button>`).join("")}`;
+        ${shareItems.map((k,i)=>`<button type="button" class="sharebtn" data-shareidx="${i}">💬 傳到 LINE 給自己${shareItems.length>1?"（"+esc(k.name)+"）":""}</button>`).join("")}
+        <div class="mu">⚠️ 傳到 LINE 的訊息會含修改密碼（本次有填末 4 碼時），請傳給自己就好，不要轉傳給他人。</div>`;
       ka.querySelectorAll("[data-shareidx]").forEach(btn=>{
         btn.onclick=()=>shareToLine(shareItems[+btn.dataset.shareidx],btn);
       });
@@ -791,7 +794,7 @@ function renderMineBox(){
   }
   if(mine.length){
     const capMine=+cfg.capacity||64,allMine=sorted();
-    html+=`<ol style="margin-top:8px">${mine.map(p=>`<li>${line(p,false)}${!closed||isAdmin?` <button class="s" data-e="${p.id}">修改</button> <button class="s d" data-d="${p.id}">取消報名</button>`:""} <button class="s" data-share="${p.id}">💬 傳到 LINE 給自己</button></li>`).join("")}</ol>`;
+    html+=`<ol style="margin-top:8px">${mine.map(p=>`<li>${line(p,false)}${!closed||isAdmin?` <button class="s" data-e="${p.id}">修改</button> <button class="s d" data-d="${p.id}">取消報名</button>`:""} <button class="s" data-share="${p.id}">💬 傳到 LINE 給自己</button></li>`).join("")}</ol><div class="mu">⚠️ 傳到 LINE 的訊息會含修改密碼（本次有輸入末 4 碼時），請傳給自己就好，不要轉傳給他人。</div>`;
   }else if(!closed){
     html+=`<div class="mu">目前無本機待管理名單；若在其他裝置報名，請在上方輸入「姓名＋手機末 4 碼」叫出修改。</div>`;
   }
@@ -804,7 +807,7 @@ function renderMineBox(){
       const targetHash=await sha256(normKey(name,key));
       const matched=list.filter(p=>p.name.trim()===name&&p.keyHash===targetHash);
       if(!matched.length){$("vk_msg").textContent="姓名或手機末 4 碼不符，請重新確認";return}
-      matched.forEach(p=>verifiedIds.add(p.id));
+      matched.forEach(p=>{verifiedIds.add(p.id);if(isValidLast4(key))sessionLast4.set(p.id,normalizeLast4(key))});
       for(const p of matched){
         if(user&&p.owner!==user.uid){
           try{await F.updateDoc(F.doc(sCol(),p.id),{owner:user.uid,keyHash:p.keyHash})}catch{}
@@ -820,7 +823,7 @@ document.addEventListener("click",async e=>{
   const t=e.target;
   if(t.dataset.share){
     const p=list.find(x=>x.id===t.dataset.share);
-    if(p){const cap=+cfg.capacity||64;shareToLine({name:p.name,meal:p.meal,vegetarian:p.vegetarian,status:sorted().findIndex(x=>x.id===p.id)<cap?"正取":"候補"},t)}
+    if(p){const cap=+cfg.capacity||64;shareToLine({name:p.name,meal:p.meal,vegetarian:p.vegetarian,status:sorted().findIndex(x=>x.id===p.id)<cap?"正取":"候補",password:sessionLast4.get(p.id)||""},t)}
     return;
   }
   if(t.dataset.e){
