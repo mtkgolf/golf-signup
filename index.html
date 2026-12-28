@@ -161,7 +161,7 @@ const genKey=()=>{
 };
 // ====== 月賽獎項設定（改獎金只要改這裡） ======
 const PRIZES=[
-  {name:"🏆 總桿冠軍（不分男女）",desc:"當月賽總桿數最低者；該年度同一人限得一次",amt:3000},
+  {name:"🏆 總桿冠軍（不分男女）",desc:"當月賽總桿數最低者；該年度同一人限得一次",amt:2000},
   {name:"男子淨桿冠軍",desc:"當月賽男子淨桿第一名",amt:1500},
   {name:"男子淨桿亞軍",desc:"當月賽男子淨桿第二名",amt:1000},
   {name:"男子淨桿季軍",desc:"當月賽男子淨桿第三名",amt:800},
@@ -171,9 +171,11 @@ const PRIZES=[
   {name:"🐦 小鳥獎",desc:"每隻 birdie",amt:200,unit:"／隻"},
   {name:"🦅 老鷹獎",desc:"每隻 eagle",amt:1000,unit:"／隻"},
   {name:"三桿洞近洞獎",desc:"每洞一名，第一桿最接近洞者",amt:200},
-  {name:"四桿洞二近獎",desc:"每洞一名，第二桿最接近洞者",amt:200},
+  {name:"黑白切獎",desc:"四桿洞二近，每洞一名，第二桿最接近洞者",amt:200},
   {name:"五桿洞遠距獎",desc:"每洞一名，開球距離最遠且停在球道上",amt:200},
   {name:"女子參加獎",desc:"女生若無領到總桿／淨桿獎者",amt:200},
+  {name:"BB獎",desc:"依當月賽規則判定",amt:500},
+  {name:"親密獎",desc:"依當月賽規則判定",amt:500},
 ];
 const PRIZE_NOTES=[
   "總桿冠軍該年度同一位參賽同仁只能得一次。",
@@ -182,6 +184,7 @@ const PRIZE_NOTES=[
   "若桿數相同：總桿冠軍比總桿後再從 18 洞後回推；淨桿排名看表格上面誰在上面。",
   "若有爭議事項，以社團幹部討論表決後之意見為主。",
   "技術獎（小鳥、老鷹、近洞、二近、遠距）會動態調整，改為發放高爾夫球一條。",
+  "2027 年為了環保和減少大家體內的微小塑膠粒，不再提供瓶裝水，請自備水壺。",
 ];
 // 修改密碼（選填）：只收手機末 4 碼，不收集、不儲存完整手機號碼
 const normalizeLast4=v=>String(v??"").replace(/[\s\-()]/g,"");
@@ -864,12 +867,8 @@ async function submit(){
       editId=null;
     }else{
       const b=F.writeBatch(db);
-      const cap=+cfg.capacity||64,baseCount=list.length;
+      const cap=+cfg.capacity||64;
       const shareItems=[];
-      parsed.forEach((item,i)=>{
-        shareItems.push({name:item.name,meal:item.meal,vegetarian:item.vegetarian,
-          status:(baseCount+i)<cap?"正取":"候補",hasPassword:!!item.rawKey,password:item.rawKey||""});
-      });
       for(const item of parsed){
         // 公開文件不含 keyHash/差點；私人子集合存 keyHash 與差點，同一 batch 原子寫入
         const keyHash=await sha256(normKey(item.name,item.rawKey||genKey()));
@@ -877,8 +876,19 @@ async function submit(){
         const ref=F.doc(sCol());
         b.set(ref,{...docData,hasEditPassword:!!rawKey,owner:user.uid,createdAt:F.serverTimestamp()});
         b.set(signupPrivateRef(evId,ref.id),{keyHash,handicap,owner:user.uid});
+        shareItems.push({id:ref.id,name:item.name,meal:item.meal,vegetarian:item.vegetarian,
+          status:"確認中",hasPassword:!!item.rawKey,password:item.rawKey||""});
       }
       await b.commit();
+      // 正取/候補以寫入後重新讀取的完整名單排序為準，避免開放尖峰時用送出前的舊人數預測而誤報正取
+      try{
+        const snap=await F.getDocs(sCol());
+        const all=sorted(snap.docs.map(d=>({id:d.id,...d.data()})));
+        shareItems.forEach(k=>{
+          const rank=all.findIndex(x=>x.id===k.id);
+          k.status=rank>=0?(rank<cap?"正取":`候補第 ${rank-cap+1} 位`):"請至名單確認";
+        });
+      }catch{shareItems.forEach(k=>k.status="請至名單確認")}
       const ka=$("keyalert");
       ka.classList.remove("hide");
       ka.innerHTML=`<b>✅ 報名成功！</b>
