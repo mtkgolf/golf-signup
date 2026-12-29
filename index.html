@@ -644,6 +644,7 @@ function personCardHtml(idx,p={},isEdit=false){
     <div class="row">
       <select class="m"><option ${p.meal==="餐"?"selected":""}>餐</option><option ${p.meal==="不餐"?"selected":""}>不餐</option></select>
       <label class="veg ${p.meal==="不餐"?"off":""}"><input type="checkbox" class="vg" ${p.vegetarian?"checked":""} ${p.meal==="不餐"?"disabled":""}>🥬 素食</label>
+      <span class="mu guestmeal hide">非會員用餐 $800</span>
       <select class="x"><option ${p.gender==="男"?"selected":""}>男</option><option ${p.gender==="女"?"selected":""}>女</option></select>
       <input type="text" class="nt" placeholder="備註（選填）" maxlength="40" value="${esc(p.note)}" style="flex:1 1 150px">
     </div>
@@ -655,10 +656,18 @@ function personCardHtml(idx,p={},isEdit=false){
   </div>`;
 }
 
+function updateGuestMealHint(r){
+  const name=r.querySelector(".n")?.value.trim()||"";
+  const hint=r.querySelector(".guestmeal");
+  if(!hint)return;
+  const isGuest=!!name&&members.length&&!getMember(name);
+  hint.classList.toggle("hide",!(isGuest&&r.querySelector(".m")?.value==="餐"));
+}
 function updateMemberBadge(r){
   const name=r.querySelector(".n").value.trim();
   const stEl=r.querySelector(".mstatus");
   const hcpIn=r.querySelector(".hcp");
+  updateGuestMealHint(r);
   if(!name){stEl.innerHTML="";return}
   const m=getMember(name);
   if(m){
@@ -690,6 +699,7 @@ function bindRowEvents(container){
       const off=mealSel.value==="不餐";
       vegChk.disabled=off;if(off)vegChk.checked=false;
       vegLbl?.classList.toggle("off",off);
+      updateGuestMealHint(r);
     };
     const rmBtn=r.querySelector(".rm-row");
     if(rmBtn)rmBtn.onclick=()=>{r.remove();renumberRows()};
