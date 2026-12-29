@@ -517,7 +517,8 @@ function render(){
 function renderPrizes(){
   $("prizes").innerHTML=`<h2>🏆 月賽獎項</h2>`+
     PRIZES.map(p=>`<div class="prize"><div><b>${esc(p.name)}</b><div class="mu">${esc(p.desc)}</div></div><div class="amt">${p.amt.toLocaleString()}${p.unit||""}</div></div>`).join("")+
-    `<h3 style="margin-top:12px">領獎注意事項</h3><ol style="margin:4px 0;padding-left:20px">${PRIZE_NOTES.map(n=>`<li>${esc(n)}</li>`).join("")}</ol>`;
+    `<h3 style="margin-top:12px">領獎注意事項</h3><ol style="margin:4px 0;padding-left:20px">${PRIZE_NOTES.map(n=>`<li>${esc(n)}</li>`).join("")}</ol>`+
+    `<h3 style="margin-top:12px">🍽️ 用餐費用</h3><div>非會員（來賓）用餐費用 <b>$800／人</b>，現場繳交。</div>`;
 }
 function renderHome(){
   renderPrizes();
